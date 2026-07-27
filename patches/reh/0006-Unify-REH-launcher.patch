@@ -1,0 +1,110 @@
+From 7b60c811bf7e7bb6028f7f5f1bc5bf430b82e7f7 Mon Sep 17 00:00:00 2001
+From: James <aslan.jnn@gmail.com>
+Date: Mon, 27 Jul 2026 00:51:31 +1000
+Subject: Unify REH launcher
+
+---
+ build/gulpfile.reh.ts                      |  2 +-
+ resources/server/bin/code-server-darwin.sh | 23 ----------------------
+ resources/server/bin/code-server-linux.sh  | 22 ---------------------
+ resources/server/bin/code-server.sh        | 16 +++++++++++++++
+ 4 files changed, 17 insertions(+), 46 deletions(-)
+ delete mode 100644 resources/server/bin/code-server-darwin.sh
+ delete mode 100644 resources/server/bin/code-server-linux.sh
+ create mode 100755 resources/server/bin/code-server.sh
+
+diff --git a/build/gulpfile.reh.ts b/build/gulpfile.reh.ts
+index caf85b4d..ad008e43 100644
+--- a/build/gulpfile.reh.ts
++++ b/build/gulpfile.reh.ts
+@@ -508,7 +508,7 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
+ 					.pipe(replace('@@APPNAME@@', product.applicationName))
+ 					.pipe(rename(`bin/helpers/browser.sh`))
+ 					.pipe(util.setExecutableBit()),
+-				gulp.src(`resources/server/bin/${platform === 'darwin' ? 'code-server-darwin.sh' : 'code-server-linux.sh'}`, { base: '.' })
++				gulp.src('resources/server/bin/code-server.sh', { base: '.' })
+ 					.pipe(rename(`bin/${product.serverApplicationName}`))
+ 					.pipe(util.setExecutableBit())
+ 			);
+diff --git a/resources/server/bin/code-server-darwin.sh b/resources/server/bin/code-server-darwin.sh
+deleted file mode 100644
+index 0d4459a8..00000000
+--- a/resources/server/bin/code-server-darwin.sh
++++ /dev/null
+@@ -1,23 +0,0 @@
+-#!/usr/bin/env bash
+-#
+-# Copyright (c) Microsoft Corporation. All rights reserved.
+-#
+-
+-case "$1" in
+-	--inspect*) INSPECT="$1"; shift;;
+-esac
+-
+-realdir() {
+-	SOURCE=$1
+-	while [ -h "$SOURCE" ]; do
+-		DIR=$(dirname "$SOURCE")
+-		SOURCE=$(readlink "$SOURCE")
+-		[[ $SOURCE != /* ]] && SOURCE=$DIR/$SOURCE
+-	done
+-	echo "$( cd -P "$(dirname "$SOURCE")" >/dev/null 2>&1 && pwd )"
+-}
+-
+-ROOT="$(dirname "$(realdir "$0")")"
+-
+-"$ROOT/node" ${INSPECT:-} "$ROOT/out/server-main.js" "$@"
+-
+diff --git a/resources/server/bin/code-server-linux.sh b/resources/server/bin/code-server-linux.sh
+deleted file mode 100644
+index 20df7cda..00000000
+--- a/resources/server/bin/code-server-linux.sh
++++ /dev/null
+@@ -1,22 +0,0 @@
+-#!/usr/bin/env sh
+-#
+-# Copyright (c) Microsoft Corporation. All rights reserved.
+-#
+-
+-case "$1" in
+-	--inspect*) INSPECT="$1"; shift;;
+-esac
+-
+-ROOT="$(dirname "$(dirname "$(readlink -f "$0")")")"
+-
+-# Set rpath before changing the interpreter path
+-# Refs https://github.com/NixOS/patchelf/issues/524
+-if [ -n "$VSCODE_SERVER_CUSTOM_GLIBC_LINKER" ] && [ -n "$VSCODE_SERVER_CUSTOM_GLIBC_PATH" ] && [ -n "$VSCODE_SERVER_PATCHELF_PATH" ]; then
+-	echo "Patching glibc from $VSCODE_SERVER_CUSTOM_GLIBC_PATH with $VSCODE_SERVER_PATCHELF_PATH..."
+-	"$VSCODE_SERVER_PATCHELF_PATH" --set-rpath "$VSCODE_SERVER_CUSTOM_GLIBC_PATH" "$ROOT/node"
+-	echo "Patching linker from $VSCODE_SERVER_CUSTOM_GLIBC_LINKER with $VSCODE_SERVER_PATCHELF_PATH..."
+-	"$VSCODE_SERVER_PATCHELF_PATH" --set-interpreter "$VSCODE_SERVER_CUSTOM_GLIBC_LINKER" "$ROOT/node"
+-	echo "Patching complete."
+-fi
+-
+-"$ROOT/node" ${INSPECT:-} "$ROOT/out/server-main.js" "$@"
+diff --git a/resources/server/bin/code-server.sh b/resources/server/bin/code-server.sh
+new file mode 100755
+index 00000000..08f66387
+--- /dev/null
++++ b/resources/server/bin/code-server.sh
+@@ -0,0 +1,16 @@
++#!/bin/sh
++
++case "$1" in
++    --inspect*) INSPECT="$1"; shift;;
++esac
++
++case $0 in
++    # if $0 has a slash (rel/abs path), use as-is
++    */*) SCRIPT=$0 ;;
++    # if invoked by name only (e.g. from $PATH), resolve the lookup path
++    *) SCRIPT=$(command -v "$0") || exit 1 ;;
++esac
++
++ROOT=$(cd "$(dirname "$SCRIPT")/.." && pwd) || exit 1
++
++exec "$ROOT/node" ${INSPECT:-} "$ROOT/out/server-main.js" "$@"
+-- 
+2.54.0 (Apple Git-156)
+

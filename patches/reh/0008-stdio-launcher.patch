@@ -1,15 +1,21 @@
-From f2d97a0c522e07c4a261eab4c51124ab87612d3c Mon Sep 17 00:00:00 2001
+From 124e83b946ecfe01e17072716f89f954312cc601 Mon Sep 17 00:00:00 2001
 From: James <aslan.jnn@gmail.com>
-Date: Sun, 14 Feb 2026 14:00:00 +1100
+Date: Mon, 27 Jul 2026 00:45:34 +1000
 Subject: Add proxy launcher for stdio transport method
 
 ---
+ build/gulpfile.reh.ts                        |   6 +-
+ resources/server/bin/code-server-launcher.sh |  12 +
+ src/server-launcher-main.ts                  | 274 +++++++++++++++++++
+ 3 files changed, 291 insertions(+), 1 deletion(-)
+ create mode 100644 resources/server/bin/code-server-launcher.sh
+ create mode 100644 src/server-launcher-main.ts
 
 diff --git a/build/gulpfile.reh.ts b/build/gulpfile.reh.ts
-index d25f48054a6..7b09fbd3c1f 100644
+index f34d9c7c..30383fd4 100644
 --- a/build/gulpfile.reh.ts
 +++ b/build/gulpfile.reh.ts
-@@ -135,7 +135,8 @@ const serverWithWebEntryPoints = [
+@@ -137,7 +137,8 @@ const serverWithWebEntryPoints = [
  const bootstrapEntryPoints = [
  	'out-build/server-main.js',
  	'out-build/server-cli.js',
@@ -19,9 +25,9 @@ index d25f48054a6..7b09fbd3c1f 100644
  ];
  
  function getNodeVersion() {
-@@ -402,6 +403,9 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
+@@ -512,6 +513,9 @@ function packageTask(type: string, platform: string, arch: string, sourceFolderN
  					.pipe(util.setExecutableBit()),
- 				gulp.src(`resources/server/bin/${platform === 'darwin' ? 'code-server-darwin.sh' : 'code-server-linux.sh'}`, { base: '.' })
+ 				gulp.src('resources/server/bin/code-server.sh', { base: '.' })
  					.pipe(rename(`bin/${product.serverApplicationName}`))
 +					.pipe(util.setExecutableBit()),
 +				gulp.src(`resources/server/bin/code-server-launcher.sh`, { base: '.' })
@@ -31,17 +37,25 @@ index d25f48054a6..7b09fbd3c1f 100644
  		}
 diff --git a/resources/server/bin/code-server-launcher.sh b/resources/server/bin/code-server-launcher.sh
 new file mode 100644
-index 00000000000..a20e4029114
+index 00000000..d00766c3
 --- /dev/null
 +++ b/resources/server/bin/code-server-launcher.sh
-@@ -0,0 +1,4 @@
-+#!/usr/bin/env sh
-+ROOT="$(dirname "$(dirname "$(readlink -f "$0")")")"
-+cd "$ROOT" || exit 1
-+./node ${INSPECT:-} "out/server-launcher-main.js" "$@"
+@@ -0,0 +1,12 @@
++#!/bin/sh
++
++case $0 in
++    # if $0 has a slash (rel/abs path), use as-is
++    */*) SCRIPT=$0 ;;
++    # if invoked by name only (e.g. from $PATH), resolve the lookup path
++    *) SCRIPT=$(command -v "$0") || exit 1 ;;
++esac
++
++ROOT=$(cd "$(dirname "$SCRIPT")/.." && pwd) || exit 1
++
++exec "$ROOT/node" "$ROOT/out/server-launcher-main.js" "$@"
 diff --git a/src/server-launcher-main.ts b/src/server-launcher-main.ts
 new file mode 100644
-index 00000000000..0b0b77aad4e
+index 00000000..c3570e2f
 --- /dev/null
 +++ b/src/server-launcher-main.ts
 @@ -0,0 +1,274 @@
@@ -320,4 +334,5 @@ index 00000000000..0b0b77aad4e
 +	process.exit(1);
 +});
 -- 
-2.39.5 (Apple Git-154)
+2.54.0 (Apple Git-156)
+

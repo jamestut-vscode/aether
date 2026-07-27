@@ -158,7 +158,7 @@ class LinuxGeneric:
             return True
 
     def run(self, workdir: str, *_):
-        # --- Stage 1: Extract the upstream Linux server tarball (b) ---
+        # --- Extract the upstream Linux server tarball (b) ---
         # This provides Linux-native ELF binaries (node, native addons, etc.)
         # that will replace the macOS binaries from the locally-built REH (a).
         target_extract_dir = path.join(workdir, self.extract_name)
@@ -166,24 +166,17 @@ class LinuxGeneric:
             print("  Extracting ...")
             subprocess.check_call(["tar", "-xf", self.tarball_name], cwd=workdir)
 
-        # --- Stage 2: Clone the locally-built macOS REH (a) as the output (c) ---
+        # --- Clone the locally-built macOS REH (a) as the output (c) ---
         # This gives us the patched VSCode source (JS/TS), extensions, and
         # macOS binaries.  We will swap in Linux-native pieces from (b) below.
         print("  Processing ...")
         target_dir = path.join(workdir, self.output_name)
         clonefile(path.join(REPODIR, BASE_REH_PATH), target_dir)
 
-        # --- Stage 3: Replace the bootstrap script with the Linux version ---
-        server_bootstrap_script_path = path.join(target_dir, "bin", SERVER_APP_NAME())
-        os.unlink(server_bootstrap_script_path)
-        clonefile(path.join(REPODIR, BASE_VSCODE_PATH, "resources/server/bin/code-server-linux.sh"),
-            server_bootstrap_script_path)
-        make_executable(server_bootstrap_script_path)
-
-        # --- Stage 4: Swap the node binary ---
+        # --- Swap the node binary ---
         replace_file(target_extract_dir, target_dir, "node")
 
-        # --- Stage 5: Verify that (b) can satisfy all of (a)'s node_modules ---
+        # --- Verify that (b) can satisfy all of (a)'s node_modules ---
         # Every node_modules directory that (a) has must also exist in (b),
         # otherwise we cannot produce a working Linux REH.
         a_base = path.join(REPODIR, BASE_REH_PATH)
@@ -201,7 +194,7 @@ class LinuxGeneric:
             raise RuntimeError(
                 f"{len(missing)} node_modules in source REH not found in upstream Linux server")
 
-        # --- Stage 6: Replace all node_modules wholesale ---
+        # --- Replace all node_modules wholesale ---
         # Wipe (a)'s node_modules entirely, then copy (b)'s.  This is simpler
         # than swapping individual native binaries — every native addon (.node
         # file, helper binary, etc.) inside node_modules comes from (b) as-is.
@@ -210,7 +203,7 @@ class LinuxGeneric:
         b_node_modules = path.join(target_extract_dir, "node_modules")
         clonefile(b_node_modules, c_node_modules)
 
-        # --- Stage 7: Trim node_modules that (a) doesn't have ---
+        # --- Trim node_modules that (a) doesn't have ---
         for dirpath, dirnames, _ in os.walk(path.join(target_dir, "node_modules")):
             if not self.__class__.is_node_module_container(dirpath):
                 continue
@@ -222,7 +215,7 @@ class LinuxGeneric:
                     shutil.rmtree(path.join(dirpath, dirname))
                     del dirnames[i]
 
-        # --- Stage 8: Strip ELF binaries in the assembled output ---
+        # --- Strip ELF binaries in the assembled output ---
         # Now that (c) has its final set of node_modules, strip all ELF
         # binaries to reduce size.  We scan (c) directly rather than
         # relying on a pre-computed list.
@@ -367,6 +360,7 @@ class LinuxPortable:
             os.makedirs(target_sysroot_dir, exist_ok=True)
             self._copy_from_container(self.ld_path, path.join(target_sysroot_dir, path.basename(self.ld_path)))
             os.symlink(path.basename(self.ld_path), path.join(target_sysroot_dir, libc_name))
+            os.symlink(path.basename(self.ld_path), path.join(target_sysroot_dir, 'loader'))
             self._copy_from_container('/usr/lib/libgcc_s.so.1', path.join(target_sysroot_dir, 'libgcc_s.so.1'))
             stdcpp_common_path = '/usr/lib/libstdc++.so.6'
             stdcpp_path = self._container_discover_symlink(stdcpp_common_path)
@@ -376,6 +370,20 @@ class LinuxPortable:
         # patch node binary using patchelf container
         self._maybe_build_patchelf_container()
         self._patch_node_binary(output_dir)
+
+        # include node preload script
+        preload_dir = path.join(output_dir, "node_preload")
+        os.makedirs(preload_dir, exist_ok=True)
+        clonefile(
+            path.join(REPODIR, "scripts", "derivedreh-supplemental", "preload.js"),
+            path.join(preload_dir, "preload.js"),
+        )
+
+        # Wrap node binary into a launcher script
+        os.rename(path.join(output_dir, "node"), path.join(output_dir, "node.bin"))
+        launcher_target = path.join(output_dir, "node")
+        clonefile(path.join(REPODIR, "scripts", "derivedreh-supplemental", "node-launcher.sh"), launcher_target)
+        make_executable(launcher_target)
 
 targets = {
     # GNU/Linux targets officially supported by mainline VSCode
