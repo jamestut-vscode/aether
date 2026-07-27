@@ -36,6 +36,7 @@ remote/0006-Tighten-timeout.patch
 remote/0007-soft-error-handling.patch
 
 ui/0002-Minimal-remote-reconnect-UI.patch
+ui/0003-default-hide-panels.patch
 
 ipc-version/0001-IPC-version.patch
 ipc-version/0002-Show-IPC-version.patch
