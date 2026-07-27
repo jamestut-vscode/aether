@@ -57,6 +57,8 @@ workspace/0003-Fix-open-saved-remote-workspace.patch
 temp/0001-Electron-version.patch
 temp/0002-Copilot-compilation-error.patch
 
+builtin-extensions/0001-markdown-preview-retain-context.patch
+
 extensions/0001-disable-microsoft-auth-extensions.patch
 extensions/0010-vscode-remote-resolver.patch
 extensions/0011-copy-path-extension.patch
