@@ -12,8 +12,11 @@ function rimraf {
 
 rimraf work/packaging
 rimraf work/derivedreh
+rimraf work/trim-markers
 for I in work/Aether-*(N) work/aether-*(N) work/vscode/out-*(N)
 do
     rimraf "$I"
 done
 rimraf work/vscode/.build
+rimraf work/vscode/node_modules/.postinstall-state
+rimraf work/vscode/node_modules/.postinstall-state-contents
