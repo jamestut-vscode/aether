@@ -43,6 +43,11 @@ def set_cwd():
 # Archiving primitives
 # ---------------------------------------------------------------------------
 
+def _strip_xattrs(source_dir: str):
+    """Recursively remove Apple extended attributes from a directory tree."""
+    subprocess.run(["xattr", "-cr", source_dir], check=True)
+
+
 def archive_one(source_dir: str, output_path: str, compression_threads: int | None = None):
     """
     Create a single .tar.xz archive.
@@ -67,6 +72,7 @@ def archive_one(source_dir: str, output_path: str, compression_threads: int | No
     if compression_threads:
         xz_cmd.append(f"-T{compression_threads}")
 
+    _strip_xattrs(source_dir)
     tar_env = dict(os.environ, COPYFILE_DISABLE="1")
 
     with open(output_path, "wb") as fout:
