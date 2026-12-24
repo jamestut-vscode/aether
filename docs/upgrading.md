@@ -165,15 +165,24 @@ Then continue with [Releasing](#releasing).
    git -C work/xterm push origin release/<version>:refs/tags/<version>
    ```
 
-The tag starts a workflow in the fork that builds `xtermjs.tar.gz` and publishes it as a GitHub release. Wait until it has finished before you switch VSCode to it.
+5. Make the tarball, with the Node.js version of the build. [Using the downloaded Node.js](building.md#using-the-downloaded-nodejs) explains how to get it.
+
+   ```sh
+   git -C work/xterm switch release/<version>
+   work/xterm/bin/release_tarball.sh
+   ```
+
+6. Upload it to a new GitHub release:
+
+   ```sh
+   gh release create <version> work/xterm/build/xtermjs.tar.gz --repo jamestut-vscode/aether-xterm --verify-tag --title <version> --notes ""
+   ```
 
 Publish the custom branches and `integration` of xterm.js as well:
 
 ```sh
 git -C work/xterm push --force-with-lease origin 'refs/heads/custom/*' integration
 ```
-
-To make the tarball locally, for a test, check out the release branch in `work/xterm` and run `bin/release_tarball.sh` there. Do not use its checksum for VSCode, only the published file counts.
 
 ## Switching VSCode to a new xterm.js
 

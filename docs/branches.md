@@ -166,15 +166,16 @@ git -C work/vscode fetch --unshallow upstream tag 1.127.0
 
 For `xterm`, sync the fork's `master` with upstream on GitHub instead.
 
-## Setting up the fork of xterm.js
+## Setting up the forks
 
 This is only needed once:
 
-1. Create `jamestut-vscode/aether-xterm` as a fork of `xtermjs/xterm.js`.
-2. Enable Actions in the fork.
-3. Disable the four workflows of upstream: `Release`, `CI`, `CodeQL` and `Copilot Setup Steps`. Do not add an `NPM_TOKEN` secret, so that nothing can be published to npm. The workflow `Release tarball` is Aether's own.
-4. Publish the branches:
+1. Create `jamestut-vscode/aether-vscode` as a fork of `microsoft/vscode`, and `jamestut-vscode/aether-xterm` as a fork of `xtermjs/xterm.js`.
+2. Turn off Actions in the settings of both. Aether does not use them, and they would run the workflows of upstream.
+3. Publish the upstream version of VSCode, and then the branches:
 
 ```sh
+git -C work/vscode push origin refs/tags/1.127.0
+git -C work/vscode push origin 'refs/heads/custom/*' integration
 git -C work/xterm push origin 'refs/heads/custom/*' integration
 ```

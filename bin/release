@@ -34,8 +34,8 @@ def main():
     print("Wrote {}; commit it.".format(source.write_pointer("source.lock", branch, commit)))
     print("To publish it: git -C work/{} push origin {}".format(source.name, branch))
     if "npmPackage" in source.config:
-        # The workflow in the fork runs when the tag is pushed.
-        print("Then, to publish the tarball: git -C work/{} push origin {}:refs/tags/{}".format(source.name, branch, version))
+        print("Then, to publish the tag: git -C work/{} push origin {}:refs/tags/{}".format(source.name, branch, version))
+        print("Then make the tarball and upload it, as docs/upgrading.md explains.")
 
 
 run_main(main)

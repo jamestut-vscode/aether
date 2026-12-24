@@ -7,6 +7,6 @@ mouse-reporting pick no-protocols
 
 link-fix pick no-open-on-selection
 
-release-tarball pick workflow
+release-tarball pick tarball-script
 
 @final script version
