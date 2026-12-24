@@ -433,7 +433,14 @@ class Natives:
                 continue
             is_runtime = any(fnmatchcase(path, pattern) for pattern in runtime)
             limits = MAX_VERSIONS_NODE if is_runtime else MAX_VERSIONS
-            found = binaries.problems(binaries.read(data), target, limits)
+            binary = binaries.read(data)
+            if is_runtime:  # Electron's binaries load the frameworks in the app, and libraries beside themselves
+                file = Path(folder) / path
+                places = [p for p in file.parents if p.name == "Frameworks"] + [
+                    p / "Frameworks" for p in file.parents if p.name == "Contents"] + [file.parent / "Libraries"]
+                binary = binary._replace(needed=[n for n in binary.needed if not n.startswith("@rpath/")
+                                                 or not any((p / n[len("@rpath/"):]).exists() for p in places)])
+            found = binaries.problems(binary, target, limits)
             problems += ["{}: {}".format(path, text) for text in found]
             if name in expected:
                 missing.discard(name)
