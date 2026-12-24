@@ -63,7 +63,7 @@ class Natives:
         entry = self.config["downloads"].get(name)
         if not entry:
             raise MaintError("natives.json has no download {}".format(name))
-        return fetch.Download(entry["url"], entry["checksum"], tuple(entry.get("fallbacks", ())))
+        return fetch.Download(entry["url"], entry["checksum"])
 
     def package(self, name, version):
         checksum = self.config["packages"].get("{}@{}".format(name, version))

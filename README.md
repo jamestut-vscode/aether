@@ -109,7 +109,7 @@ Some notable improvements to the remote development capabilities are:
 ## Other Changes
 
 - **Updated built-in terminal.**  
-  The built-in terminal uses [my modified version of xterm.js](https://github.com/jamestut-vscode/xterm.js-patches). The mouse always selects text and scrolls back, even in programs that use the mouse themselves, such as `tmux` and `vim`. Turn on `terminal.integrated.allowMouseReporting` to let those programs have the mouse. Links no longer open when you select text in them.
+  The built-in terminal uses [my modified version of xterm.js](https://github.com/jamestut-vscode/aether-xterm). The mouse always selects text and scrolls back, even in programs that use the mouse themselves, such as `tmux` and `vim`. Turn on `terminal.integrated.allowMouseReporting` to let those programs have the mouse. Links no longer open when you select text in them.
 - **Enable proposed API for all extensions.**  
   All extensions can now use proposed APIs without having to run this version of VSCode with a special command line argument.
 - **Increase input polling to max 250 Hz.**  

@@ -59,7 +59,7 @@ Files are downloaded to `work/cache/downloads`, and their checksums are compared
 | Electron | `sources/vscode/electron-checksums.txt`, for `electronVersion` in `version.json` |
 | Extensions that VSCode bundles, such as the JavaScript debugger | `product.json` of VSCode |
 
-An entry under `downloads` in `natives.json` can have `fallbacks`, a list of other URLs for the same file. Alpine Linux removes old versions of its packages, so the libraries of the portable REH may need them.
+Alpine Linux removes old versions of its packages. When the build stops with `missing download` for one of them, [update the Alpine packages](#portable-reh).
 
 ### Using the downloaded Node.js
 
@@ -106,7 +106,11 @@ python3 -m lib.build.natives build linux-x64-musl      # get and compile the mod
 
 The portable packages are for Linux systems whose libc is too old for the others. They are the musl server with its own copy of the loader and the libraries it needs, unmodified from Alpine Linux, in `sysroot`. `node` is a shell script there that starts the real binary, `node.bin`, with that loader. The host only has to provide `/bin/sh`, `dirname` and `pwd`.
 
-When you update the Alpine packages in `natives.json`, also update their versions and the source links in `runtime/licenses/README`.
+To update the Alpine packages:
+
+1. Find the current versions of `musl`, `libgcc` and `libstdc++` in the folder that the URLs in `natives.json` point to.
+2. Replace the version in each URL, for both architectures, and the `sha256` checksum of each file.
+3. Update the versions and the source links in `runtime/licenses/README`.
 
 ## Checking packages
 

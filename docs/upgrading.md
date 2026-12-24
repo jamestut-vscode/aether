@@ -178,6 +178,8 @@ Then continue with [Releasing](#releasing).
    gh release create <version> work/xterm/build/xtermjs.tar.gz --repo jamestut-vscode/aether-xterm --verify-tag --title <version> --notes ""
    ```
 
+GitHub can answer with an error 404 for the new file for a minute or two. Wait until it can be downloaded before you switch VSCode to it.
+
 Publish the custom branches and `integration` of xterm.js as well:
 
 ```sh

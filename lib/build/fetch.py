@@ -18,8 +18,7 @@ from maint.git import MaintError
 ATTEMPTS = 3
 
 # checksum is "sha256-<hex>" as in the usual lists of checksums, or "sha512-<base64>" as in npm's lockfiles.
-# fallbacks are other URLs with the same file, for when the first one is gone.
-Download = namedtuple("Download", "url checksum fallbacks", defaults=((),))
+Download = namedtuple("Download", "url checksum")
 
 
 def npm(name, version, checksum):
@@ -61,25 +60,15 @@ class Cache:
             handle, part = tempfile.mkstemp(prefix=name + ".", suffix=".part", dir=str(path.parent))
             os.close(handle)
             try:
-                self._fetch(download, part)
+                print("downloading {}".format(download.url), flush=True)
+                self._transfer(download.url, part)
+                self._check(download, part)
                 os.replace(part, str(path))
             finally:
                 if os.path.exists(part):
                     os.remove(part)
         self._check(download, path)
         return path
-
-    def _fetch(self, download, path):
-        """Try each URL. When all fail, raise the errors of all of them."""
-        problems = []
-        for url in (download.url,) + tuple(download.fallbacks):
-            print("downloading {}".format(url), flush=True)
-            try:
-                self._transfer(url, path)
-                return self._check(download._replace(url=url), path)
-            except MaintError as e:
-                problems.append(str(e))
-        raise MaintError("\n".join(problems))
 
     @staticmethod
     def _check(download, path):
