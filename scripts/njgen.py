@@ -164,7 +164,7 @@ def main():
                     self_sign_target = path.join(primary_package, DARWIN_SELF_SIGN_SCRIPT)
                     wr.build(self_sign_target, "copyfile",
                         implicit=[primary_package],
-                        variables={"source": path.join(BASEDIR, "scripts", DARWIN_SELF_SIGN_SCRIPT)})
+                        variables={"source": path.join(BASEDIR, "assets", DARWIN_SELF_SIGN_SCRIPT)})
                     default_target = self_sign_target
             wr.default(default_target)
 

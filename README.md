@@ -65,11 +65,7 @@ Some notable improvements to the remote development capabilities are:
 This repo assumes that the host system is macOS arm64. Follow these instructions:
 
 - Ensure that either Xcode or Command Line Developer Tools are installed.
-- Recursive clone this repository so that the [`spm`](https://github.com/jamestut/spm) repo is cloned. If the repo is already shallow-cloned, run `git submodule --init --recursive` so that the `spm` repo is updated.
-- Run `build-repo.sh`. Running this script will perform these steps:
-  - Clone the original [VSCode repo](https://github.com/microsoft/vscode) if it does not exists yet.
-    - Fetch the repo otherwise if it already exists.
-  - Applies the patches on top of the cloned repo using the Simple Patch Manager.
+- Run `bin/setup vscode`. It clones Aether's fork of VSCode to `work/vscode` and checks out the `integration` branch, which has all of Aether's changes.
 - Proceed with the usual [VSCode's build instructions](https://github.com/microsoft/vscode/wiki/How-to-Contribute).
 
 ## Packaging Instructions

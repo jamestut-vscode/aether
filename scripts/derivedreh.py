@@ -39,8 +39,9 @@ def REPODIR() -> str:
 # tag name of our base VSCode repo
 @dynconst
 def BASE_TAG() -> str:
-    rs = subprocess.check_output(['scripts/get-base-commit.sh', '--no-resolve-hash'], cwd=REPODIR)
-    return rs.rstrip().decode('ascii')
+    # "<tag> <commit>"
+    with open(path.join(REPODIR, 'sources/vscode/base')) as f:
+        return f.read().split()[0]
 
 # lazy dynamic constants (only evaluated on first call)
 def lazydynconst(fn):
