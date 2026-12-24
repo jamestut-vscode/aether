@@ -18,7 +18,8 @@ from maint.git import MaintError
 ATTEMPTS = 3
 
 # checksum is "sha256-<hex>" as in the usual lists of checksums, or "sha512-<base64>" as in npm's lockfiles.
-Download = namedtuple("Download", "url checksum")
+# fallbacks are other URLs with the same file, for when the first one is gone.
+Download = namedtuple("Download", "url checksum fallbacks", defaults=((),))
 
 
 def npm(name, version, checksum):
@@ -46,7 +47,7 @@ class Cache:
     @staticmethod
     def name(download):
         """The name in the cache. It changes with the checksum."""
-        digest = hashlib.sha256(repr(tuple(download)).encode()).hexdigest()[:12]
+        digest = hashlib.sha256(repr((download.url, download.checksum)).encode()).hexdigest()[:12]
         return digest + "-" + download.url.rsplit("/", 1)[-1]
 
     def get(self, download):
@@ -56,19 +57,29 @@ class Cache:
         if not path.exists():
             if self.offline:
                 raise MaintError("missing download: {} is not in the cache, and --offline is set".format(download.url))
-            print("downloading {}".format(download.url), flush=True)
             path.parent.mkdir(parents=True, exist_ok=True)
             handle, part = tempfile.mkstemp(prefix=name + ".", suffix=".part", dir=str(path.parent))
             os.close(handle)
             try:
-                self._transfer(download.url, part)
-                self._check(download, part)
+                self._fetch(download, part)
                 os.replace(part, str(path))
             finally:
                 if os.path.exists(part):
                     os.remove(part)
         self._check(download, path)
         return path
+
+    def _fetch(self, download, path):
+        """Try each URL. When all fail, raise the errors of all of them."""
+        problems = []
+        for url in (download.url,) + tuple(download.fallbacks):
+            print("downloading {}".format(url), flush=True)
+            try:
+                self._transfer(url, path)
+                return self._check(download._replace(url=url), path)
+            except MaintError as e:
+                problems.append(str(e))
+        raise MaintError("\n".join(problems))
 
     @staticmethod
     def _check(download, path):

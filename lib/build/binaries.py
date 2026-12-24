@@ -164,6 +164,36 @@ def problems(binary, target, limits=MAX_VERSIONS):
     return found
 
 
+def slim_elf(data):
+    """An executable without symbols and debug information. On x64 its segments also ask for no more alignment than a page.
+
+    WSL1 does not load a program with a larger alignment, which Node.js uses for huge pages. VSCode's own build changes that too.
+    """
+    data = bytearray(data)
+    programs, sections = struct.unpack_from("<QQ", data, 32)
+    program_count, section_size, section_count, names = struct.unpack_from("<HHHH", data, 56)
+    end = 0
+    for at in range(programs, programs + program_count * 56, 56):
+        kind, _, offset, _, _, size = struct.unpack_from("<IIQQQQ", data, at)
+        if kind == 1:
+            end = max(end, offset + size)
+            if ELF_ARCHS.get(struct.unpack_from("<H", data, 18)[0]) == "x64":
+                struct.pack_into("<Q", data, at + 48, min(struct.unpack_from("<Q", data, at + 48)[0], 0x1000))
+    headers = [bytes(data[at:at + section_size]) for at in range(sections, sections + section_count * section_size, section_size)]
+    # Only the sections that are loaded stay. They come first, so the numbers by which they refer to each other stay right.
+    kept = [h for i, h in enumerate(headers) if i == 0 or struct.unpack_from("<Q", h, 8)[0] & 2]
+    if kept != headers[:len(kept)]:
+        raise Malformed("the sections are in an unexpected order")
+    name_table = bytearray(headers[names])
+    start, length = struct.unpack_from("<QQ", name_table, 24)
+    struct.pack_into("<Q", name_table, 24, end)
+    result = data[:end] + data[start:start + length]
+    result += bytes(-len(result) % 8)
+    struct.pack_into("<Q", result, 40, len(result))
+    struct.pack_into("<HH", result, 60, len(kept) + 1, len(kept))
+    return bytes(result + b"".join(kept) + name_table)
+
+
 def _asar_files(path):
     with open(path, "rb") as f:
         prefix = f.read(16)

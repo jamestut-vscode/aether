@@ -63,7 +63,7 @@ class Natives:
         entry = self.config["downloads"].get(name)
         if not entry:
             raise MaintError("natives.json has no download {}".format(name))
-        return fetch.Download(entry["url"], entry["checksum"])
+        return fetch.Download(entry["url"], entry["checksum"], tuple(entry.get("fallbacks", ())))
 
     def package(self, name, version):
         checksum = self.config["packages"].get("{}@{}".format(name, version))
@@ -160,7 +160,7 @@ class Natives:
         targets = [t for t in TARGETS.values() if "reh" in module.get("products", PRODUCTS) or t.name == APP_TARGET]
         for item in [self.item(name, target) for target in targets]:
             if item.method == "npm" or item.recipe:
-                url, checksum = item.source
+                url, checksum = item.source.url, item.source.checksum
                 same = [e for e in packages.values() if e.get("resolved") == url]
                 if not any(e.get("integrity") == checksum for e in same):
                     yield "{}: {} has {} for {}, natives.json has {}".format(
@@ -263,7 +263,7 @@ class Natives:
     def _key(self, target, item):
         """Changes whenever the result could."""
         # The paths in the commands have the checksums of the compiler, the headers and the sources.
-        inputs = [item.source, item.files, item.recipe, self._command(target, item) if item.recipe else None]
+        inputs = [item.source and item.source[:2], item.files, item.recipe, self._command(target, item) if item.recipe else None]
         return sha256(json.dumps(inputs, sort_keys=True).encode())
 
     def _up_to_date(self, target, name, key, folder):
@@ -299,11 +299,13 @@ class Natives:
 
     def _make_node(self, target):
         folder, download = self.output / target.name, self.download("node-" + target.name)
-        key = sha256(download.checksum.encode())
+        key = sha256((download.checksum + (" slim" if target.os == "linux" else "")).encode())
         if self._up_to_date(target, NODE, key, folder):
             return ["{:29} up to date".format(NODE)]
         folder.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(str(self.cache.unpack(download) / "bin" / "node"), str(folder / NODE))
+        data = (self.cache.unpack(download) / "bin" / "node").read_bytes()
+        (folder / NODE).write_bytes(binaries.slim_elf(data) if target.os == "linux" else data)
+        os.chmod(str(folder / NODE), 0o755)
         return self._finish(target, NODE, key, folder, [NODE], "download")
 
     def _make(self, target, item):
@@ -389,7 +391,7 @@ class Natives:
         print("{}: placed {} files in {}".format(target.name, count, folder))
 
     def _remove_others(self, target, folder, product):
-        """Remove binaries that the target cannot use or does not need, but only from packages that natives.json lists."""
+        """Remove unused files and binaries that the target cannot use, but only from packages that natives.json lists."""
         shipped = {item.name: item for item in self.items(target, (product,))}
         for place in sorted({module.get("folder", "") for module in self.modules.values()}):
             modules = folder / place / "node_modules"
@@ -404,9 +406,15 @@ class Natives:
                     shutil.rmtree(str(package))
                     continue
                 for file, data, _ in binaries.find(package):
-                    if not item or file not in item.files and (
-                            binaries.foreign(binaries.read(data), target) or any(fnmatchcase(file, p) for p in item.unused)):
+                    if not item or file not in item.files and binaries.foreign(binaries.read(data), target):
                         (package / file).unlink()
+                for path in sorted(package.rglob("*"), reverse=True):  # the contents of a folder come before the folder
+                    file = path.relative_to(package).as_posix()
+                    if path.is_dir() and not path.is_symlink():
+                        if not any(path.iterdir()):
+                            path.rmdir()
+                    elif item and file not in item.files and any(fnmatchcase(file, p) for p in item.unused):
+                        path.unlink()
 
     def check(self, target, folder, product="reh"):
         """Check a packaged app or server. Raises when a native binary is missing, not listed, or cannot run on the target."""
@@ -421,6 +429,8 @@ class Natives:
             # The app has its files in <name>.app/Contents/Resources/app, and most packages in an archive.
             name = re.sub(r"^[^/]+\.app/Contents/Resources/app/", "", path)
             name = re.sub(r"(^|/)node_modules\.asar(\.unpacked)?/", r"\1node_modules/", name)
+            if any(fnmatchcase(name, group["files"]) for group in self.config["otherSystems"]):
+                continue
             is_runtime = any(fnmatchcase(path, pattern) for pattern in runtime)
             limits = MAX_VERSIONS_NODE if is_runtime else MAX_VERSIONS
             found = binaries.problems(binaries.read(data), target, limits)
