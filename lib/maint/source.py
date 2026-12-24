@@ -5,6 +5,8 @@ import json
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from collections import OrderedDict, namedtuple
 from pathlib import Path
 
@@ -84,6 +86,31 @@ class Source:
 
     def script(self, step):
         return self.dir / "steps" / (step.name + ".py")
+
+    # ---- the npm package that VSCode uses, for a source with "npmPackage" in config.json
+
+    def version_in_vscode(self):
+        """The version that upstream's lockfile at the base of VSCode has, or None when work/vscode does not have that base."""
+        vscode = Source("vscode")
+        if not (vscode.path / ".git").exists() or vscode.git.commit(vscode.base) is None:
+            return None
+        lock = json.loads(vscode.git("show", vscode.base + ":package-lock.json"))
+        try:
+            return lock["packages"]["node_modules/" + self.config["npmPackage"]]["version"]
+        except KeyError:
+            raise MaintError("VSCode {} no longer uses {}".format(vscode.base_name, self.config["npmPackage"]))
+
+    def npm_commit(self, version):
+        """The commit that a version on npm was published from. Upstream has no tags for beta versions."""
+        url = "https://registry.npmjs.org/{}/{}".format(self.config["npmPackage"].replace("/", "%2f"), version)
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                commit = json.loads(response.read().decode("utf-8")).get("gitHead")
+        except urllib.error.URLError as e:
+            raise MaintError("cannot look up {} {} on npm: {}".format(self.config["npmPackage"], version, e))
+        if not re.fullmatch("[0-9a-f]{40}", commit or ""):
+            raise MaintError("npm has no commit for {} {}".format(self.config["npmPackage"], version))
+        return commit
 
     # ---- commits in the checkout
 

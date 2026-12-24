@@ -1,0 +1,12 @@
+# The format is explained in sources/vscode/steps.list. Here a branch is custom/<feature>, without an area.
+
+mouse-reporting pick add-option
+mouse-reporting pick force-selection
+mouse-reporting pick no-wheel-keys-in-alt-buffer
+mouse-reporting pick no-protocols
+
+link-fix pick no-open-on-selection
+
+release-tarball pick workflow
+
+@final script version

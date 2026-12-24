@@ -1,0 +1,5 @@
+{
+    "fork": "https://github.com/jamestut-vscode/aether-xterm.git",
+    "upstream": "https://github.com/xtermjs/xterm.js.git",
+    "npmPackage": "@xterm/xterm"
+}

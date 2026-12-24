@@ -15,6 +15,14 @@ Aether's changes to VSCode are commits on `custom/<area>/<feature>` branches in 
 - Change generated commits through `version.json`, `assets/` or `sources/vscode/steps/`. For another Electron version, also run `python3 sources/vscode/steps/versions.py --update-checksums`.
 - The tools do not push. Push only when the user asks.
 
+## Changing xterm.js
+
+The xterm.js that VSCode's terminal uses is the source `xterm`: `sources/xterm`, `work/xterm`, and branches named `custom/<feature>`. The same rules apply, with these differences.
+
+- Its base is the version of `@xterm/xterm` that VSCode uses at its own base. After VSCode moves, `bin/check xterm` reports a difference and `bin/rebuild xterm` without a version follows it.
+- `xtermVersion` in `version.json` is the base version with `-m<number>`. Every published change needs a new number.
+- VSCode installs a published release, named in the step `custom-xterm` of `custom/workbench/terminal`, not what is in `work/xterm`.
+
 ## Resolving conflicts in bin/rebuild
 
 First find out why the commit no longer applies:

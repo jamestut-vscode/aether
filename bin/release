@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make release/<version> from the base, all custom branches and the @final steps.
 
-The version is the one the @final steps write to the source's package.json; for vscode that is productVersion in version.json. An existing release branch is never changed. The commit is recorded in source.lock.
+The version is the one the @final steps write to the source's package.json; in version.json that is productVersion for vscode and xtermVersion for xterm. An existing release branch is never changed. The commit is recorded in source.lock.
 """
 
 import argparse
@@ -33,6 +33,9 @@ def main():
     print("Created {} at {}".format(branch, commit))
     print("Wrote {}; commit it.".format(source.write_pointer("source.lock", branch, commit)))
     print("To publish it: git -C work/{} push origin {}".format(source.name, branch))
+    if "npmPackage" in source.config:
+        # The workflow in the fork runs when the tag is pushed.
+        print("Then, to publish the tarball: git -C work/{} push origin {}:refs/tags/{}".format(source.name, branch, version))
 
 
 run_main(main)

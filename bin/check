@@ -3,6 +3,7 @@
 
 Custom branches: each one is in steps.list, is a straight line of commits on the base, and has exactly the listed steps in the listed order, each with its trailer.
 Integration branch, when there is one: it matches the custom branches, and running the @final steps again changes nothing.
+Base of xterm: it is the version that VSCode uses at its base.
 """
 
 import argparse
@@ -31,6 +32,18 @@ def check_lock(source):
     return ["{} is at {}, but source.lock records {}; releases must not change".format(name, current, commit)]
 
 
+def check_npm_version(source):
+    if "npmPackage" not in source.config:
+        return []
+    version = source.version_in_vscode()
+    if version is None:
+        print("base: work/vscode does not have the base of VSCode, not compared")
+    elif version != source.base_name:
+        return ["{} is {}, but VSCode uses {}; run bin/rebuild {}".format(
+            source.config["npmPackage"], source.base_name, version, source.name)]
+    return []
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     add_source_argument(parser)
@@ -42,6 +55,7 @@ def main():
     tagged = git.commit("refs/tags/" + source.base_name)
     if tagged not in (None, source.base):
         problems.append(("base", "the tag {} is {} in the checkout".format(source.base_name, tagged)))
+    problems += [("base", text) for text in check_npm_version(source)]
     integration = git.commit("refs/heads/" + INTEGRATION)
     if integration is None:
         print("{}: not built yet".format(INTEGRATION))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild every custom branch on another upstream version.
 
-Each branch is made again on the given tag: "pick" steps are cherry-picked from the current branch and "script" steps are run again, in the order of steps.list. The branches move, and the base file changes, only after all of them have been rebuilt.
+Each branch is made again on the given tag: "pick" steps are cherry-picked from the current branch and "script" steps are run again, in the order of steps.list. For xterm, the version is one on npm, and without one it is the version that VSCode uses at its base. The branches move, and the base file changes, only after all of them have been rebuilt.
 
 When a cherry-pick conflicts, the command stops and leaves the conflict in the checkout. Resolve it, stage the files with "git add", and continue with --resume. --abort drops the whole rebuild instead. git remembers each resolution (rerere) and applies it when the same conflict comes back.
 """
@@ -45,7 +45,8 @@ class Rebuild:
         for line in git("worktree", "list", "--porcelain").split("\n\n")[1:]:
             if "\nbranch refs/heads/custom/" in line:
                 raise MaintError("another worktree has a custom branch checked out:\n" + line)
-        onto = git.commit(ref) or git.fetch_upstream(ref)
+        name = source.npm_commit(ref) if "npmPackage" in source.config else ref
+        onto = git.commit(name) or git.fetch_upstream(name)
         if onto is None:
             raise MaintError("{} is neither in work/{} nor a tag or full commit hash of upstream".format(ref, source.name))
         tips, queue = {}, []
@@ -187,14 +188,21 @@ class Rebuild:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     add_source_argument(parser)
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("tag", nargs="?", help="upstream tag, or a commit, to build the branches on")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("tag", nargs="?", help="upstream tag, or a commit, to build the branches on; for xterm a version on npm")
     group.add_argument("--resume", action="store_true", help="continue after a conflict or a failed script")
     group.add_argument("--abort", action="store_true", help="drop the rebuild and leave all branches as they were")
     args = parser.parse_args()
     source = Source(args.source)
     source.require_checkout()
     rebuild = Rebuild(source)
+    if not (args.tag or args.resume or args.abort):
+        if "npmPackage" not in source.config:
+            parser.error("one of tag, --resume or --abort is required")
+        args.tag = source.version_in_vscode()
+        if args.tag is None:
+            raise MaintError("work/vscode does not have the base of VSCode; run bin/setup vscode, or name a version")
+        print("VSCode uses {} {}".format(source.config["npmPackage"], args.tag))
     if args.tag:
         if rebuild.state:
             raise MaintError("a rebuild on {} is paused; use --resume or --abort".format(rebuild.state["ref"]))
