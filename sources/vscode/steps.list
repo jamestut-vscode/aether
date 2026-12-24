@@ -1,0 +1,70 @@
+# <area>/<feature> <pick|script> <step>
+#
+# Each <area>/<feature> is the branch custom/<area>/<feature>, which sits directly on the commit in "base" and never on another custom branch. Its steps are listed in commit order, and the branches are merged in the order in which they first appear here.
+#
+# pick:   the commit in that branch with the trailer "Aether-Step: <area>/<feature> pick <step>".
+# script: the commit that steps/<step>.py generates.
+#
+# "@final script <step>" lines run in this order after all branches are merged.
+
+server/launcher pick daemonize-option
+server/launcher pick auto-shutdown-timeout
+server/launcher pick unify-server-script
+server/launcher pick stdio-launcher
+server/launcher pick hide-unused-args
+server/ipc-version pick ipc-version-handshake
+server/ipc-version pick show-ipc-version
+server/ipc-version pick unify-remote-cli-script
+server/grace-period pick keep-grace-time
+server/grace-period pick default-24h
+server/no-connection-token pick no-token-by-default
+server/no-glibc-check pick skip-glibc-check
+
+remote/reconnect-timing pick reconnect-intervals
+remote/reconnect-timing pick per-step-timeout
+remote/reconnect-timing pick fast-loss-detection
+remote/reconnect-timing pick retry-unknown-errors
+remote/reconnect-ui pick indicator-while-waiting
+remote/reconnect-ui pick instant-progress
+remote/reconnect-ui pick minimal-prompt
+remote/recent-workspaces pick host-independent-recents
+remote/recent-workspaces pick copy-workspace-identifier
+remote/workspace-fixes pick stop-hosts-after-enter
+remote/workspace-fixes pick terminal-cwd-path
+
+workbench/file-dialog pick keep-file-name
+workbench/file-dialog pick non-intrusive-autocomplete
+workbench/terminal pick custom-xterm
+workbench/terminal pick mouse-reporting-option
+workbench/theme-detection pick no-theme-setting-write
+workbench/no-auto-expand-groups pick no-auto-expand
+workbench/hide-panels pick hide-by-default
+workbench/no-window-tabs pick no-explicit-window-tab
+workbench/listener-delay pick 4ms-throttle
+
+extensions/bundled pick remote-resolver
+extensions/bundled pick copy-path
+extensions/no-microsoft-auth pick exclude-auth-extensions
+extensions/proposed-api pick allow-for-all
+extensions/no-signature-check pick skip-verification
+extensions/large-file-sync pick large-file-sync-setting
+extensions/markdown-preview pick retain-context
+
+privacy/copilot-off pick disable-by-default
+privacy/copilot-off pick no-extension-compile
+privacy/copilot-off pick no-direct-cli-dependency
+privacy/device-id pick fixed-device-id
+privacy/device-id pick no-deviceid-package
+
+build/packaging pick packaging-tasks
+build/packaging pick cli-application-name
+build/minify-non-ascii pick skip-check
+build/exclude-tests pick exclude-test-dirs
+build/electron-version pick version-from-npmrc
+build/copilot-types pick annotate-event-type
+build/debug-launch pick attach-compound
+build/no-policy-watcher pick skip-on-macos
+
+@final script icon
+@final script product-identity
+@final script versions

@@ -1,0 +1,4 @@
+{
+    "fork": "https://github.com/jamestut-vscode/aether-vscode.git",
+    "upstream": "https://github.com/microsoft/vscode.git"
+}
