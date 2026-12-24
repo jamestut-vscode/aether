@@ -1,27 +1,25 @@
 # AGENTS.md
 
-If you are viewing this repository from inside `work/vscode` (the clone of the VSCode fork), ignore this AGENTS.md entirely and follow that subtree's own guidance instead.
+If you are viewing this repository from inside `work/vscode` or `work/xterm` (the clones of the forks of VSCode and xterm.js), ignore this AGENTS.md entirely and follow that subtree's own guidance instead.
 
 Do not run automatic verification (builds, tests, rebuilding the custom branches, or similar) unless the user has explicitly approved it. Treat these as state-changing actions that require a separate, explicit go-ahead.
 
-## Changing the VSCode source
+[CONTRIBUTING.md](CONTRIBUTING.md) has the layout of the repository. Read the guide for your task before you start:
 
-Aether's changes to VSCode are commits on `custom/<area>/<feature>` branches in `work/vscode`. `sources/vscode/steps.list` lists every commit, and its header explains the format. Every command in `bin/` except `bin/build` takes the source as its first argument, and all explain themselves with `--help`.
+- [docs/branches.md](docs/branches.md): change, add or remove a change to VSCode or xterm.js, or change versions and names.
+- [docs/upgrading.md](docs/upgrading.md): move to a new VSCode version, publish xterm.js, make a release.
+- [docs/building.md](docs/building.md): build and check packages, native modules and downloads.
 
-- Every custom branch sits directly on the upstream commit in `sources/vscode/base`. Never put one on another custom branch; changes that depend on each other share a branch.
-- Each commit ends with the trailer `Aether-Step: <area>/<feature> pick <step>`, matching its line in `steps.list`. Change a step by amending its commit, not by adding a fixup commit.
+Every command in `bin/` explains itself with `--help`.
+
+## Changing the sources
+
+- Every custom branch sits directly on the upstream commit in `sources/<source>/base`, never on another custom branch.
+- Change a step by amending its commit, not by adding a fixup commit to the branch. Keep its `Aether-Step` trailer, which has to match `steps.list`.
 - A lockfile change belongs in the commit that causes it.
-- Never commit to `integration`; `bin/integrate` replaces it. Never change a `release/*` branch.
-- Change generated commits through `version.json`, `assets/` or `sources/vscode/steps/`. For another Electron version, also run `python3 sources/vscode/steps/versions.py --update-checksums`.
+- Never commit to `integration`, and never change a `release/*` branch.
+- Never edit files in `work/build`.
 - The tools do not push. Push only when the user asks.
-
-## Changing xterm.js
-
-The xterm.js that VSCode's terminal uses is the source `xterm`: `sources/xterm`, `work/xterm`, and branches named `custom/<feature>`. The same rules apply, with these differences.
-
-- Its base is the version of `@xterm/xterm` that VSCode uses at its own base. After VSCode moves, `bin/check xterm` reports a difference and `bin/rebuild xterm` without a version follows it.
-- `xtermVersion` in `version.json` is the base version with `-m<number>`. Every published change needs a new number.
-- VSCode installs a published release, named in the step `custom-xterm` of `custom/workbench/terminal`, not what is in `work/xterm`.
 
 ## Resolving conflicts in bin/rebuild
 
@@ -32,11 +30,12 @@ First find out why the commit no longer applies:
 
 If you are not sure which of these it is, ask the user. Keep the commit message and its trailer.
 
-## Building packages
+## Releases
 
-`bin/build` builds the commit in `sources/vscode/source.lock` in its own worktree, `work/build/vscode`. Do not edit files there; change the source as described above, then run `bin/integrate vscode --lock`.
+If the user asks for a release without naming packages, build all of them, which is what `bin/build` does on a Mac without arguments. The Mac app needs macOS, so a complete release needs a Mac. On Linux, tell the user that the app will be missing before you start.
 
-- `lib/build/targets.py` lists the packages, and `natives/natives.json` every download and native module. Each download needs a checksum.
-- Build steps are skipped by a digest of their inputs. When a step gets a new input, add it to the inputs of `steps.run`.
-- Every package is verified before it reaches `work/out`. `python3 -m lib.build.verify <package>` checks one again.
+## Changing the tools
+
 - The code has to run on Python 3.9 with only the standard library, on macOS and Linux.
+- When a build step gets a new input, add it to the inputs of `steps.run`.
+- Every download needs a checksum.

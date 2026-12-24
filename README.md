@@ -6,37 +6,102 @@
 
 Aether is a fork of [Visual Studio Code OSS](https://github.com/microsoft/vscode) with my personal modifications, particularly tailored to significantly enhance the remote development experience. Additionally, it includes numerous quality-of-life improvements that cannot be implemented as an extension and are not approved by the upstream maintainers.
 
-**NOTE:** CLI is now named `ae` instead of `code`.
+**NOTE:** CLI is now named `ae` instead of `code`. To use it in a terminal on the Mac, run **Shell Command: Install 'ae' command in PATH** from the command palette.
+
+## Installation
+
+Aether has a desktop app for Macs with Apple silicon, and a remote server, the REH (Remote Extension Host), for macOS and Linux. The app contains everything for connecting to a server. Download them from the [releases page](https://github.com/jamestut-vscode/aether/releases):
+
+| Package | For |
+| --- | --- |
+| `Aether-darwin-arm64.tar.xz` | The app, for macOS 12 or later on Apple silicon |
+| `aether-reh-darwin-arm64.tar.xz` | REH for macOS 13.5 or later on Apple silicon |
+| `aether-reh-linux-x64.tar.xz` | REH for Linux x64 with glibc 2.28 or later (e.g., Enterprise Linux 8, Debian 10, Ubuntu 20.04) |
+| `aether-reh-linux-arm64.tar.xz` | The same for Linux arm64 |
+| `aether-reh-linux-alpine.tar.xz` | REH for Alpine Linux x64, which needs the package `libstdc++` |
+| `aether-reh-alpine-arm64.tar.xz` | The same for Alpine Linux arm64 |
+| `aether-reh-linux-portable-x64.tar.xz` | REH for Linux x64 with an older or unusual libc (e.g., Enterprise Linux 7, Ubuntu 18.04) |
+| `aether-reh-linux-portable-arm64.tar.xz` | The same for Linux arm64 |
+
+If you are not sure which Linux package fits, use the portable one. It brings its own system libraries.
+
+### Mac app
+
+The app is not signed. Extract the archive and run `macos-self-sign.command`, which is next to the app, before you start the app for the first time. It signs the app on your Mac:
+
+```sh
+tar xf Aether-darwin-arm64.tar.xz
+./Aether-darwin-arm64/macos-self-sign.command
+```
+
+Then move `Aether.app` to your Applications folder. Do the same again after every update.
+
+### Remote server
+
+Extract the archive anywhere on the remote computer. There is nothing else to install. [Remote Development](#remote-development) explains how to start it and connect to it.
 
 ## Changes compared to commercial Visual Studio Code
 
 While Aether is based on [Visual Studio Code](https://code.visualstudio.com), it differs from the commercial version in the following ways:
 
 - **No GitHub extensions.** GitHub's official extensions will not be included in Aether.
+- **Extensions come from Open VSX.** Aether uses [Open VSX](https://open-vsx.org) instead of Microsoft's marketplace, and does not verify the signatures of extensions.
+- **Separate settings and extensions.** Aether does not share them with other installations of Visual Studio Code.
 - **No Microsoft authentication support.** Microsoft's authentication provider is not included: you will not be able to sign in with a Microsoft account.
-- **No Copilot chat support.** GitHub Copilot chat integration is not available.
+- **No Copilot chat support.** GitHub Copilot chat integration is not available, and the built-in AI features are turned off by default (`chat.disableAIFeatures`).
+- **No macOS managed preferences.** Policies that an organization sets with a configuration profile are ignored.
 - **Legacy libc Linux REH support.** The REH package includes builds for Linux distributions with legacy libc (e.g., Enterprise Linux 7, Ubuntu 18.04).
 
 ### VSDA
 
-VSDA (IYKYK 🙂) is no longer supported in Aether. Microsoft's extensions that expects them will refuse to work. Consider these alternatives:
+VSDA (IYKYK 🙂) is no longer supported in Aether. Microsoft's extensions that expect it will refuse to work. Consider these alternatives:
 
-- **PyLance** → [basedpyright](https://marketplace.visualstudio.com/items?itemName=detachhead.basedpyright)
-- **Microsoft C++ Extension** → [clangd](https://marketplace.visualstudio.com/items?itemName=llvm-vs-code-extensions.vscode-clangd)
+- **PyLance** → [basedpyright](https://open-vsx.org/extension/detachhead/basedpyright)
+- **Microsoft C++ Extension** → [clangd](https://open-vsx.org/extension/llvm-vs-code-extensions/vscode-clangd)
 
 ## Remote Development
 
-Remote development is natively supported on this project, eliminating the need for additional extensions. Simply execute the REH component of this project on the remote computer you intend to use for development. Then, connect using one of the **REH Connector** commands from the command palette. For more detailed information on its usage, refer to [this document](https://github.com/jamestut-vscode/vscode-remote-resolver).
+Remote development is natively supported on this project, eliminating the need for additional extensions. Execute the REH on the remote computer you intend to use for development, then connect using one of the **REH Connector** commands from the command palette.
+
+### Connecting over SSH
+
+With `bin/launcher`, the REH starts when you connect. Use an address like this one, with the path where you extracted the package:
+
+```
+pipe+ssh james@example.com /home/james/aether-reh-linux-x64/bin/launcher
+```
+
+SSH must be able to log in without asking for a password. The server listens on a Unix socket in `~/.aether-server` and stops by itself 30 seconds after it is no longer in use. `bin/launcher --help` lists its options.
+
+### Running the server yourself
+
+Add `--daemonize` to keep the server running in the background:
+
+```sh
+aether-reh-linux-x64/bin/aether-server --daemonize --port 8000
+```
+
+It prints the PID of the server. By default the server only accepts connections from the same computer, so reach it through an SSH tunnel, for example with `ssh -L 8000:localhost:8000 james@example.com`, and connect to `tcp+localhost:8000`.
+
+**The server does not ask for a connection token by default.** Everyone who can reach its port, including other users of the same computer, can use it with your permissions. Use `--socket-path <path>` to listen on a Unix socket instead of a port, or set a token with `--connection-token-file <path>`. `bin/aether-server --help` lists all options.
+
+[This document](https://github.com/jamestut-vscode/vscode-remote-resolver) describes the other ways to connect and the format of addresses, including the one for a token.
+
+### Versions
+
+The app and the REH must have the same **IPC version**, but not the same Aether version. The app shows it in its About dialog, and the REH shows it with `bin/aether-server --help`.
+
+### Improvements
 
 Some notable improvements to the remote development capabilities are:
 
 - **Session persistence.**  
-  The remote component of this project operates independently on the remote computer. Therefore, There is no need to reload your remote workspace's window after a disruption to the network's connectivity as all sessions are persisted.
+  The remote component of this project operates independently on the remote computer. Therefore, there is no need to reload your remote workspace's window after a disruption to the network's connectivity. Sessions are kept for 24 hours after a disconnection, which `--reconnection-grace-time` of the server changes.
 - **Instant reconnection.**  
-  Using operating system's native communication primitives instead of Chromium's, instantenous and reliable reconnection can be achieved.
+  Using operating system's native communication primitives instead of Chromium's, instantaneous and reliable reconnection can be achieved.
 - **User interface optimized for reconnection.**  
   The user interface is optimized for this project's remote development capabilities. Reconnection prompts are now minimal and do not steal focus.
-- **Multiple transport method.**  
+- **Multiple transport methods.**  
   It is possible to connect to the REH using several different connection methods. Refer to [this document](https://github.com/jamestut-vscode/vscode-remote-resolver) for more details.
 - **Legacy libc Linux REH support.**  
   The REH package includes builds that support Linux distributions with legacy libc (e.g., Enterprise Linux 7, Ubuntu 18.04).
@@ -44,7 +109,7 @@ Some notable improvements to the remote development capabilities are:
 ## Other Changes
 
 - **Updated built-in terminal.**  
-  The built-in terminal uses [my fork of xterm.js](https://github.com/jamestut/xterm.js). The differences are described there.
+  The built-in terminal uses [my modified version of xterm.js](https://github.com/jamestut-vscode/xterm.js-patches). The mouse always selects text and scrolls back, even in programs that use the mouse themselves, such as `tmux` and `vim`. Turn on `terminal.integrated.allowMouseReporting` to let those programs have the mouse. Links no longer open when you select text in them.
 - **Enable proposed API for all extensions.**  
   All extensions can now use proposed APIs without having to run this version of VSCode with a special command line argument.
 - **Increase input polling to max 250 Hz.**  
@@ -54,29 +119,16 @@ Some notable improvements to the remote development capabilities are:
 - **No automatic expansion of minimized editor group**  
   When an editor group is at its minimum size, focusing on it won't automatically expand it.
 - **Unified recently opened list**  
-  The "recently opened" list is unified across all remotes. Selecting an item from that list will open it in the current window.
+  The "recently opened" list is unified across all remotes. Selecting an item from that list will open it on the remote that the current window is connected to.
 - **Allow extensions to access large files**  
-  Extensions can now access large files. Enable the **Large File Sync** settings to activate this feature.
-- **Server Daemon Support.**  
-  Simply add the `--daemonize` option to start the REH server as a daemon.
+  Extensions can now access large files. Enable the **Large File Sync** setting (`editor.largeFileSync`) to activate this feature.
+- **Hidden side bars and panel.**  
+  New windows start with the side bars and the panel hidden.
+- **Color theme is not written to the settings.**  
+  A theme that you pick in the user interface is applied, but not saved to your settings. To set it permanently, add `workbench.colorTheme` to your `settings.json`.
+- **Copy file name actions.**  
+  Context menu actions copy the name of a file, or its name or path with the current line number.
 
-## Build Instructions
+## Building
 
-This repo assumes that the host system is macOS arm64. Follow these instructions:
-
-- Ensure that either Xcode or Command Line Developer Tools are installed.
-- Run `bin/setup vscode`. It clones Aether's fork of VSCode to `work/vscode` and checks out the `integration` branch, which has all of Aether's changes.
-- Proceed with the usual [VSCode's build instructions](https://github.com/microsoft/vscode/wiki/How-to-Contribute).
-
-## Packaging Instructions
-
-`bin/build` makes the packages and a `.tar.xz` archive of each in `work/out`. It runs on macOS arm64 and on Linux arm64 or x64, after `bin/setup vscode`. It needs Python 3.9 or newer, Git 2.38 or newer, and an internet connection. Everything else, including Node.js, is downloaded to `work`.
-
-```sh
-bin/build                      # everything this machine can build
-bin/build reh-linux-x64-gnu    # only one package
-```
-
-`bin/build --help` lists the packages and options. Every host can build all REH packages. The Mac app needs a macOS host with Xcode or the Command Line Developer Tools.
-
-The Mac app is not signed. Before you start it for the first time, run `macos-self-sign.command`, which is next to the app.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to change and build Aether.
