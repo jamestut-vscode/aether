@@ -1,0 +1,7 @@
+{
+    "module": "iselevated",
+    "output": "build/Release/iselevated.node",
+    "sources": [
+        "src/iselevated.cc"
+    ]
+}

@@ -1,0 +1,13 @@
+{
+    "module": "keymapping",
+    "output": "build/Release/keymapping.node",
+    "sources": [
+        "src/string_conversion.cc",
+        "src/keymapping.cc",
+        "src/keyboard_mac.mm"
+    ],
+    "libraries": [
+        "-framework",
+        "Cocoa"
+    ]
+}

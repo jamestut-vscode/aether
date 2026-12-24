@@ -1,0 +1,14 @@
+{
+    "module": "pty",
+    "output": "build/Release/pty.node",
+    "nodeAddonApi": "7.1.1",
+    "defines": [
+        "NAPI_CPP_EXCEPTIONS"
+    ],
+    "sources": [
+        "src/unix/pty.cc"
+    ],
+    "libraries": [
+        "-lutil"
+    ]
+}

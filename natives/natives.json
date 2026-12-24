@@ -1,0 +1,376 @@
+{
+    "downloads": {
+        "zig-darwin-arm64": {
+            "url": "https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz",
+            "checksum": "sha256-75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d"
+        },
+        "zig-linux-arm64": {
+            "url": "https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz",
+            "checksum": "sha256-a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795"
+        },
+        "zig-linux-x64": {
+            "url": "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz",
+            "checksum": "sha256-3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
+        },
+        "node-headers": {
+            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-headers.tar.gz",
+            "checksum": "sha256-9a9250039fef572d0bcc110ac5e78055faf5604421211d2d5f578ebc5a34e703"
+        },
+        "node-darwin-arm64": {
+            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-darwin-arm64.tar.gz",
+            "checksum": "sha256-372331b969779ab5d15b949884fc6eaf88d5afe87bde8ba881d6400b9100ffc4"
+        },
+        "node-linux-x64-gnu": {
+            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-linux-x64.tar.gz",
+            "checksum": "sha256-44836872d9aec49f1e6b52a9a922872db9a2b02d235a616a5681b6a85fec8d89"
+        },
+        "node-linux-arm64-gnu": {
+            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-linux-arm64.tar.gz",
+            "checksum": "sha256-73afc234d558c24919875f51c2d1ea002a2ada4ea6f83601a383869fefa64eed"
+        },
+        "node-linux-x64-musl": {
+            "url": "https://unofficial-builds.nodejs.org/download/release/v24.15.0/node-v24.15.0-linux-x64-musl.tar.gz",
+            "checksum": "sha256-f55af5bd489c5347b113ca6594cae00a54b30ba57ac5875324311bfc6f4762e3"
+        },
+        "node-linux-arm64-musl": {
+            "url": "https://unofficial-builds.nodejs.org/download/release/v24.15.0/node-v24.15.0-linux-arm64-musl.tar.gz",
+            "checksum": "sha256-31e98aa960a067da91edffd5d93bc46657b5d2a8029612c359f5f2ac0060152a"
+        },
+        "kerberos-2.1.1-darwin-arm64": {
+            "url": "https://github.com/mongodb-js/kerberos/releases/download/v2.1.1/kerberos-v2.1.1-napi-v4-darwin-arm64.tar.gz",
+            "checksum": "sha256-02624f1755c32b5b79cc67382c0e43325ade87f71fe01ce1d507e33fe87b5aeb"
+        },
+        "kerberos-2.1.1-linux-x64": {
+            "url": "https://github.com/mongodb-js/kerberos/releases/download/v2.1.1/kerberos-v2.1.1-napi-v4-linux-x64.tar.gz",
+            "checksum": "sha256-1a54a433e296c223ab2d6a4e24f938504f970934cd0c663fc289a088a365a84e"
+        },
+        "kerberos-2.1.1-linux-arm64": {
+            "url": "https://github.com/mongodb-js/kerberos/releases/download/v2.1.1/kerberos-v2.1.1-napi-v4-linux-arm64.tar.gz",
+            "checksum": "sha256-739781036c967ccf1b34c55f9f550632687f303ace823a69ab40cd7db709dcd5"
+        },
+        "krb5": {
+            "url": "https://web.mit.edu/kerberos/dist/krb5/1.21/krb5-1.21.3.tar.gz",
+            "checksum": "sha256-b7a4cd5ead67fb08b980b21abd150ff7217e85ea320c9ed0c6dadd304840ad35"
+        }
+    },
+    "nodeVersion": "24.15.0",
+    "packages": {
+        "@github/copilot-darwin-arm64@1.0.65": "sha512-NFc4xIstZNiIuAYkurQT5DVtbZjBoZ/z6yt/Ffcom7Y5QGjfpN4BFuekv9k+OADRioxxR99NgmhjbuNPWtQhNQ==",
+        "@microsoft/mxc-sdk@0.6.1": "sha512-jpbJU/xfF4qLWcNMplDTUX/q13m2A6vYao1QN3lkZaQlzsRce95H+iU0Qu0wlweJZ2gx6eY1PRQU+/bnQki/dw==",
+        "@parcel/watcher-darwin-arm64@2.5.6": "sha512-Z2ZdrnwyXvvvdtRHLmM4knydIdU9adO3D4n/0cVipF3rRiwP+3/sfzpAwA/qKFL6i1ModaabkU7IbpeMBgiVEA==",
+        "@parcel/watcher-linux-arm64-glibc@2.5.6": "sha512-f2g/DT3NhGPdBmMWYoxixqYr3v/UXcmLOYy16Bx0TM20Tchduwr4EaCbmxh1321TABqPGDpS8D/ggOTaljijOA==",
+        "@parcel/watcher-linux-arm64-musl@2.5.6": "sha512-qb6naMDGlbCwdhLj6hgoVKJl2odL34z2sqkC7Z6kzir8b5W65WYDpLB6R06KabvZdgoHI/zxke4b3zR0wAbDTA==",
+        "@parcel/watcher-linux-x64-glibc@2.5.6": "sha512-kbT5wvNQlx7NaGjzPFu8nVIW1rWqV780O7ZtkjuWaPUgpv2NMFpjYERVi0UYj1msZNyCzGlaCWEtzc+exjMGbQ==",
+        "@parcel/watcher-linux-x64-musl@2.5.6": "sha512-1JRFeC+h7RdXwldHzTsmdtYR/Ku8SylLgTU/reMuqdVD7CtLwf0VR1FqeprZ0eHQkO0vqsbvFLXUmYm/uNKJBg==",
+        "@parcel/watcher@2.5.6": "sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ==",
+        "@vscode/fs-copyfile@2.0.0": "sha512-ARb4+9rN905WjJtQ2mSBG/q4pjJkSRun/MkfCeRkk7h/5J8w4vd18NCePFJ/ZucIwXx/7mr9T6nz9Vtt1tk7hg==",
+        "@vscode/native-watchdog@1.4.6": "sha512-C2hsQFVYF2hBv7sa7OztRBimrMsEofGNh/lYs7MIPpKdhyJpYSpDb5iu/bilgLqSO61PLBCJ5xw6iFI21LI+9Q==",
+        "@vscode/ripgrep-universal@1.18.0": "sha512-kgrAVy1L/v/8erAjo+I720ifTf7o4rvYUwgsuEu97XAEBtPT9sk3HhcSgFpxMydvNmwdJtXo9/AVee7JjocTrg==",
+        "@vscode/sandbox-runtime@0.0.1": "sha512-Jy3iKmNXGD1HcLJkT3YS2l+n5S7H41buvMsZER/EC3nx24fSu1vhg1y9RDzLDwq7wEh7CZTEJBwRcYjV9OAFvQ==",
+        "@vscode/spdlog@0.15.8": "sha512-Jh8M6b2vJfBmQua9aAiYa9sdd/htw+/71b7GZlI3v2DGbsAXIYo7gIokrfx1/0XtQPTPoJ8RKtQ9hNSPlnfXUQ==",
+        "@vscode/sqlite3@5.1.12-vscode": "sha512-WLTftbMtK3Ni0s+q46qtKJ2CFtA3YrS5N4GcrETDCxqNTQAvk1LlYlG3RwGE6vZLcUqPt3TCHobijYeNUhEQ9Q==",
+        "kerberos@2.1.1": "sha512-414s1G/qgK2T60cXnZsHbtRj8Ynjg0DBlQWeY99tkyqQ2e8vGgFHvxRdvjTlLHg/SxBA0zLQcGE6Pk6Dfq/BCA==",
+        "native-is-elevated@0.9.0": "sha512-DTPZixwPTtWHU9g46hXMyK6eW77e8L69uZNkB/cjY00BF8NCXQ5cyJEDim91WmxHruJoIQzLdZBb4TEjrI+PQw==",
+        "native-keymap@3.3.9": "sha512-d/ydQ5x+GM5W0dyAjFPwexhtc9CDH1g/xWZESS5CXk16ThyFzSBLvlBJq1+FyzUIFf/F2g1MaHdOpa6G9150YQ==",
+        "node-addon-api@7.1.0": "sha512-mNcltoe1R8o7STTegSOHdnJNN7s5EUvhoS7ShnTHDyOSd+8H+UdWODq6qSv67PjC8Zc5JRT8+oLAMCr0SIXw7g==",
+        "node-addon-api@7.1.1": "sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==",
+        "node-addon-api@8.7.0": "sha512-9MdFxmkKaOYVTV+XVRG8ArDwwQ77XIgIPyKASB1k3JPq3M8fGQQQE3YpMOrKm6g//Ktx8ivZr8xo1Qmtqub+GA==",
+        "node-pty@1.2.0-beta.13": "sha512-ZbbJ7aJdmvRA53bw30D6YSJJKqo1IXTojD0kJeHZ/xZIxr7p1DCmvOmrOnjUo/rn1z4MDwKQGpx0C7K+cRKETw=="
+    },
+    "modules": {
+        "@parcel/watcher": {
+            "version": "2.5.6",
+            "targets": {
+                "darwin-*": {
+                    "method": "npm",
+                    "package": "@parcel/watcher-darwin-{arch}",
+                    "files": {
+                        "build/Release/watcher.node": "watcher.node"
+                    }
+                },
+                "linux-*-gnu": {
+                    "method": "npm",
+                    "package": "@parcel/watcher-linux-{arch}-glibc",
+                    "files": {
+                        "build/Release/watcher.node": "watcher.node"
+                    }
+                },
+                "linux-*-musl": {
+                    "method": "npm",
+                    "package": "@parcel/watcher-linux-{arch}-musl",
+                    "files": {
+                        "build/Release/watcher.node": "watcher.node"
+                    }
+                }
+            }
+        },
+        "@vscode/ripgrep-universal": {
+            "version": "1.18.0",
+            "targets": {
+                "*": {
+                    "method": "npm",
+                    "files": {
+                        "bin/{os}-{arch}/rg": "bin/{os}-{arch}/rg"
+                    }
+                }
+            }
+        },
+        "node-pty": {
+            "version": "1.2.0-beta.13",
+            "unused": [
+                "prebuilds/*"
+            ],
+            "targets": {
+                "darwin-*": {
+                    "method": "npm",
+                    "files": {
+                        "build/Release/pty.node": "prebuilds/darwin-{arch}/pty.node",
+                        "build/Release/spawn-helper": "prebuilds/darwin-{arch}/spawn-helper"
+                    }
+                },
+                "linux-*-gnu": {
+                    "method": "npm",
+                    "files": {
+                        "build/Release/pty.node": "prebuilds/linux-{arch}/pty.node"
+                    }
+                },
+                "linux-*-musl": {
+                    "method": "zig",
+                    "recipe": "node-pty"
+                }
+            }
+        },
+        "kerberos": {
+            "version": "2.1.1",
+            "targets": {
+                "darwin-*": {
+                    "method": "download",
+                    "from": "kerberos-{version}-darwin-{arch}",
+                    "files": {
+                        "build/Release/kerberos.node": "build/Release/kerberos.node"
+                    }
+                },
+                "linux-*-gnu": {
+                    "method": "download",
+                    "from": "kerberos-{version}-linux-{arch}",
+                    "files": {
+                        "build/Release/kerberos.node": "build/Release/kerberos.node"
+                    }
+                },
+                "linux-*-musl": {
+                    "method": "zig",
+                    "recipe": "kerberos"
+                }
+            }
+        },
+        "@vscode/sqlite3": {
+            "version": "5.1.12-vscode",
+            "targets": {
+                "*": {
+                    "method": "zig",
+                    "recipe": "sqlite3"
+                }
+            }
+        },
+        "@vscode/spdlog": {
+            "version": "0.15.8",
+            "targets": {
+                "*": {
+                    "method": "zig",
+                    "recipe": "spdlog"
+                }
+            }
+        },
+        "@vscode/native-watchdog": {
+            "version": "1.4.6",
+            "targets": {
+                "*": {
+                    "method": "zig",
+                    "recipe": "native-watchdog"
+                }
+            }
+        },
+        "@vscode/fs-copyfile": {
+            "version": "2.0.0",
+            "folder": "extensions/git",
+            "targets": {
+                "darwin-*": {
+                    "method": "zig",
+                    "recipe": "fs-copyfile"
+                },
+                "linux-*": {
+                    "method": "none",
+                    "reason": "it uses Node.js itself on Linux"
+                }
+            }
+        },
+        "@vscode/sandbox-runtime": {
+            "version": "0.0.1",
+            "targets": {
+                "darwin-*": {
+                    "method": "none",
+                    "reason": "macOS has its own sandbox"
+                },
+                "linux-x64-*": {
+                    "method": "npm",
+                    "files": {
+                        "vendor/seccomp/x64/apply-seccomp": "vendor/seccomp/x64/apply-seccomp"
+                    }
+                },
+                "linux-arm64-*": {
+                    "method": "none",
+                    "reason": "the package has no arm64 build"
+                }
+            }
+        },
+        "native-is-elevated": {
+            "version": "0.9.0",
+            "products": [
+                "app"
+            ],
+            "targets": {
+                "darwin-*": {
+                    "method": "zig",
+                    "recipe": "native-is-elevated"
+                }
+            }
+        },
+        "native-keymap": {
+            "version": "3.3.9",
+            "products": [
+                "app"
+            ],
+            "targets": {
+                "darwin-*": {
+                    "method": "xcode",
+                    "recipe": "native-keymap"
+                }
+            }
+        },
+        "@microsoft/mxc-sdk": {
+            "version": "0.6.1",
+            "products": [
+                "app"
+            ],
+            "targets": {
+                "darwin-*": {
+                    "method": "npm",
+                    "files": {
+                        "bin/{arch}/mxc-exec-mac": "bin/{arch}/mxc-exec-mac"
+                    }
+                }
+            }
+        },
+        "@github/copilot-darwin-arm64": {
+            "version": "1.0.65",
+            "products": [
+                "app"
+            ],
+            "platformPackage": true,
+            "unused": [
+                "copilot",
+                "clipboard/*",
+                "foundry-local-sdk/*",
+                "pvrecorder/*",
+                "prebuilds/*/computer-use-mcp",
+                "prebuilds/*/Copilot Computer Use.app/*",
+                "prebuilds/*/cli-native.node"
+            ],
+            "targets": {
+                "darwin-arm64": {
+                    "method": "npm",
+                    "files": {
+                        "prebuilds/darwin-arm64/runtime.node": "prebuilds/darwin-arm64/runtime.node",
+                        "ripgrep/bin/darwin-arm64/rg": "ripgrep/bin/darwin-arm64/rg",
+                        "tgrep/bin/darwin-arm64/tgrep": "tgrep/bin/darwin-arm64/tgrep"
+                    }
+                }
+            }
+        }
+    },
+    "notShipped": [
+        {
+            "packages": [
+                "@parcel/watcher-*"
+            ],
+            "platformPackage": true,
+            "reason": "the build of the target is placed in @parcel/watcher, because the package would pick one by the libc of the system, which is wrong for the portable server"
+        },
+        {
+            "packages": [
+                "@github/copilot-darwin-*",
+                "@github/copilot-linux-*",
+                "@github/copilot-linuxmusl-*",
+                "@github/copilot-win32-*"
+            ],
+            "platformPackage": true,
+            "reason": "only the app has the Copilot runtime"
+        },
+        {
+            "packages": [
+                "bufferutil",
+                "utf-8-validate"
+            ],
+            "reason": "optional parts of websocket, left out by VSCode"
+        },
+        {
+            "packages": [
+                "es5-ext",
+                "protobufjs"
+            ],
+            "reason": "the install script builds nothing"
+        },
+        {
+            "packages": [
+                "ssh2",
+                "cpu-features"
+            ],
+            "reason": "optional speedup, left out by VSCode"
+        },
+        {
+            "packages": [
+                "@vscode/policy-watcher"
+            ],
+            "reason": "Aether does not use it on macOS, and servers do not have it"
+        },
+        {
+            "packages": [
+                "@vscode/windows-*",
+                "windows-foreground-love"
+            ],
+            "reason": "Windows only"
+        },
+        {
+            "packages": [
+                "@anthropic-ai/claude-agent-sdk",
+                "@img/sharp-*"
+            ],
+            "reason": "only in the Copilot extension, which is not shipped"
+        },
+        {
+            "packages": [
+                "@azure/msal-node-extensions",
+                "@azure/msal-node-runtime"
+            ],
+            "reason": "only in the Microsoft authentication extension, which is not shipped"
+        },
+        {
+            "packages": [
+                "@napi-rs/canvas-*",
+                "fsevents"
+            ],
+            "reason": "not in the bundle of the Mermaid extension"
+        }
+    ],
+    "runtime": {
+        "reh": [
+            "node",
+            "node.bin",
+            "sysroot/*"
+        ],
+        "app": [
+            "*.app/Contents/MacOS/*",
+            "*.app/Contents/Frameworks/*"
+        ]
+    }
+}

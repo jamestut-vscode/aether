@@ -1,0 +1,35 @@
+{
+    "module": "kerberos",
+    "output": "build/Release/kerberos.node",
+    "napiVersion": 6,
+    "nodeAddonApi": "7.1.0",
+    "flags": [
+        "-include",
+        "com_err.h"
+    ],
+    "defines": [
+        "NAPI_CPP_EXCEPTIONS",
+        "KERBEROS_USE_RTLD=1"
+    ],
+    "headers": {
+        "from": "krb5",
+        "files": {
+            "com_err.h": "src/util/et/com_err.h",
+            "krb5.h": "src/include/krb5.h",
+            "krb5/krb5.h": "src/include/krb5/krb5.hin",
+            "gssapi/gssapi.h": "src/lib/gssapi/generic/gssapi.hin",
+            "gssapi/gssapi_ext.h": "src/lib/gssapi/generic/gssapi_ext.h",
+            "gssapi/gssapi_generic.h": "src/lib/gssapi/generic/gssapi_generic.h",
+            "gssapi/gssapi_krb5.h": "src/lib/gssapi/krb5/gssapi_krb5.h"
+        }
+    },
+    "sources": [
+        "src/kerberos.cc",
+        "src/unix/base64.cc",
+        "src/unix/kerberos_gss.cc",
+        "src/unix/kerberos_unix.cc"
+    ],
+    "libraries": [
+        "-ldl"
+    ]
+}

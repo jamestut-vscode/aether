@@ -1,0 +1,11 @@
+{
+    "module": "vscode_fs",
+    "output": "build/Release/vscode_fs.node",
+    "nodeAddonApi": "7.1.1",
+    "defines": [
+        "NAPI_DISABLE_CPP_EXCEPTIONS"
+    ],
+    "sources": [
+        "src/copyfile.cc"
+    ]
+}

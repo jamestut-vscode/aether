@@ -1,0 +1,35 @@
+{
+    "module": "vscode_sqlite3",
+    "output": "build/Release/vscode-sqlite3.node",
+    "nodeAddonApi": "8.7.0",
+    "unpack": "deps/sqlite-autoconf-3390400.tar.gz",
+    "include": [
+        "sqlite-autoconf-3390400"
+    ],
+    "defines": [
+        "NAPI_CPP_EXCEPTIONS",
+        "NODE_API_SWALLOW_UNTHROWABLE_EXCEPTIONS",
+        "NDEBUG",
+        "SQLITE_THREADSAFE=1",
+        "HAVE_USLEEP=1",
+        "SQLITE_ENABLE_FTS3",
+        "SQLITE_ENABLE_FTS4",
+        "SQLITE_ENABLE_FTS5",
+        "SQLITE_ENABLE_RTREE",
+        "SQLITE_ENABLE_DBSTAT_VTAB=1",
+        "SQLITE_ENABLE_MATH_FUNCTIONS"
+    ],
+    "sources": [
+        "src/backup.cc",
+        "src/database.cc",
+        "src/node_sqlite3.cc",
+        "src/statement.cc"
+    ],
+    "cSources": [
+        "sqlite-autoconf-3390400/sqlite3.c"
+    ],
+    "cFlags": [
+        "-std=c99",
+        "-D_REENTRANT=1"
+    ]
+}

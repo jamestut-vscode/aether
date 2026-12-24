@@ -1,0 +1,7 @@
+{
+    "module": "watchdog",
+    "output": "build/Release/watchdog.node",
+    "sources": [
+        "src/watchdog.cc"
+    ]
+}
