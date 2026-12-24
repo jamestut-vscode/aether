@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Rebuild every custom branch on another upstream version.
+
+Each branch is made again on the given tag: "pick" steps are cherry-picked from the current branch and "script" steps are run again, in the order of steps.list. The branches move, and the base file changes, only after all of them have been rebuilt.
+
+When a cherry-pick conflicts, the command stops and leaves the conflict in the checkout. Resolve it, stage the files with "git add", and continue with --resume. --abort drops the whole rebuild instead. git remembers each resolution (rerere) and applies it when the same conflict comes back.
+"""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from maint.git import REBUILD_STATE, MaintError, current_checkout, require_clean, run_main  # noqa: E402
+from maint.source import Source, add_source_argument, label  # noqa: E402
+
+
+class Paused(Exception):
+    pass
+
+
+class Rebuild:
+    """A rebuild in progress. Its state is saved after every step, so that --resume can go on from there."""
+
+    def __init__(self, source):
+        self.source = source
+        self.git = source.git
+        self.file = self.git.file(REBUILD_STATE)
+        self.state = None
+        if os.path.exists(self.file):
+            with open(self.file, encoding="utf-8") as f:
+                self.state = json.load(f)
+
+    def save(self):
+        temp = self.file + ".tmp"
+        with open(temp, "w", encoding="utf-8") as f:
+            json.dump(self.state, f, indent=2)
+        os.replace(temp, self.file)
+
+    def start(self, ref):
+        source, git = self.source, self.git
+        require_clean(git)
+        for line in git("worktree", "list", "--porcelain").split("\n\n")[1:]:
+            if "\nbranch refs/heads/custom/" in line:
+                raise MaintError("another worktree has a custom branch checked out:\n" + line)
+        onto = git.commit(ref) or git.fetch_upstream(ref)
+        if onto is None:
+            raise MaintError("{} is neither in work/{} nor a tag or full commit hash of upstream".format(ref, source.name))
+        tips, queue = {}, []
+        for branch, steps in source.branches.items():
+            tips[branch] = git.commit("refs/heads/custom/" + branch)
+            if tips[branch] is None:
+                raise MaintError("custom/{} does not exist".format(branch))
+            queue += [[list(step), sha] for step, sha in zip(steps, self.find_commits(branch, steps, tips[branch]))]
+        self.state = {
+            "ref": ref, "onto": onto, "original": current_checkout(git), "tips": tips, "queue": queue,
+            "done": 0, "built": {b: onto for b in tips}, "dropped": [], "paused": False}
+        self.save()
+
+    def find_commits(self, branch, steps, tip):
+        """The commit of every step in the current branch, None for a script step."""
+        if not self.git.ok("merge-base", "--is-ancestor", self.source.base, tip):
+            raise MaintError("custom/{} is not built on the base {}".format(branch, self.source.base_name))
+        picks = {}
+        for commit in self.source.commits(self.source.base, tip):
+            name = commit.trailers[0] if len(commit.trailers) == 1 else None
+            if len(commit.parents) != 1 or name in picks or name not in map(label, steps):
+                raise MaintError("custom/{}: {} {} does not belong to exactly one step in steps.list; run bin/check {}".format(
+                    branch, commit.sha[:10], commit.title, self.source.name))
+            picks[name] = commit.sha
+        for step in steps:
+            if step.kind == "pick" and label(step) not in picks:
+                raise MaintError("custom/{} has no commit for the step {}".format(branch, step.name))
+        return [picks[label(s)] if s.kind == "pick" else None for s in steps]
+
+    def run(self):
+        state, git = self.state, self.git
+        if state["paused"]:
+            self.after_conflict()
+        while state["done"] < len(state["queue"]):
+            step, sha = self.next_step()
+            git("checkout", "--quiet", "--detach", state["built"][step.branch])
+            if step.kind == "pick":
+                self.pick(step, sha)
+            else:
+                self.source.commit_script(step, int(git("log", "-1", "--format=%ct", state["onto"])))
+            self.finish_step(step)
+        self.move_branches()
+
+    def pick(self, step, sha):
+        git = self.git
+        result = git.run("cherry-pick", "--ff", "--allow-empty", sha, check=False)
+        if not result.returncode:
+            return
+        if git.commit("CHERRY_PICK_HEAD") is None:
+            raise MaintError("cannot cherry-pick {}:\n{}".format(label(step), result.stderr.strip()))
+        conflicts = git("diff", "--name-only", "--diff-filter=U")
+        if conflicts:
+            self.state["paused"] = True
+            self.save()
+            raise Paused("Conflict in {} ({}):\n  {}".format(label(step), sha[:10], conflicts.replace("\n", "\n  ")))
+        if not self.nothing_staged():
+            print("Reused an earlier conflict resolution for {}; check the result".format(label(step)))
+        self.continue_pick()
+
+    def nothing_staged(self):
+        return self.git.ok("diff", "--cached", "--quiet", "HEAD")
+
+    def continue_pick(self):
+        if self.nothing_staged():
+            self.git("cherry-pick", "--skip")
+        else:
+            self.git("-c", "core.editor=true", "cherry-pick", "--continue")
+
+    def after_conflict(self):
+        """Take over the resolution of the conflict that stopped the last run."""
+        state, git = self.state, self.git
+        step, _ = self.next_step()
+        parent = state["built"][step.branch]
+        unmerged = git("diff", "--name-only", "--diff-filter=U")
+        if unmerged:
+            raise MaintError("not resolved, or not staged with git add yet:\n" + unmerged)
+        if not git.ok("diff", "--quiet", "--ignore-submodules=all"):
+            raise MaintError("there are changes that are not staged; stage or discard them:\n" + git(
+                "diff", "--name-only", "--ignore-submodules=all"))
+        markers = [l for l in git("diff", "--cached", "--check", check=False).splitlines() if "conflict marker" in l]
+        if markers:
+            raise MaintError("conflict markers are left:\n" + "\n".join(markers))
+        if git.commit("CHERRY_PICK_HEAD"):
+            if git("rev-parse", "HEAD") != parent:
+                raise MaintError("HEAD moved during the conflict; use --abort and start again")
+            self.continue_pick()
+        require_clean(git)
+        # The cherry-pick may also have been finished or skipped by hand.
+        head = git("rev-parse", "HEAD")
+        if head != parent and git("log", "-1", "--format=%P") != parent:
+            raise MaintError("expected one commit on {}; use --abort and start again".format(parent[:10]))
+        self.finish_step(step)
+
+    def next_step(self):
+        words, sha = self.state["queue"][self.state["done"]]
+        step = next((s for b in self.source.branches.values() for s in b if list(s) == words), None)
+        if step is None:
+            raise MaintError("steps.list changed during the rebuild; use --abort and start again")
+        return step, sha
+
+    def finish_step(self, step):
+        """Record the commit that is checked out as the result of a step."""
+        state = self.state
+        head = self.git("rev-parse", "HEAD")
+        if head == state["built"][step.branch]:
+            state["dropped"].append(label(step))
+        elif self.source.commits(head + "^", head)[0].trailers != [label(step)]:
+            raise MaintError("the commit for {} lost its trailer; amend its message in the checkout and use --resume".format(
+                label(step)))
+        state["built"][step.branch] = head
+        state["done"] += 1
+        state["paused"] = False
+        self.save()
+
+    def move_branches(self):
+        state, git, name = self.state, self.git, self.source.name
+        updates = []
+        for branch, tip in state["built"].items():
+            if git.commit("refs/heads/custom/" + branch) != tip:
+                updates.append("update refs/heads/custom/{} {} {}\n".format(branch, tip, state["tips"][branch]))
+        # One transaction: all branches move, or none when one of them was changed in the meantime.
+        git("update-ref", "-m", "rebuild on " + state["ref"], "--stdin", input="".join(updates))
+        self.source.write_pointer("base", state["ref"], state["onto"])
+        self.stop()
+        print("Rebuilt {} branches on {}, {} of them changed".format(len(state["built"]), state["ref"], len(updates)))
+        for step in state["dropped"]:
+            print("Dropped {}: it changes nothing on this base. Remove it from steps.list.".format(step))
+        print("Next: update version.json if needed, run bin/check {0} and bin/integrate {0}, and commit sources/{0}/base".format(name))
+        print("To publish the branches: git -C work/{} push --force-with-lease origin 'refs/heads/custom/*'".format(name))
+
+    def stop(self):
+        """Put back what was checked out before the rebuild and forget the rebuild."""
+        self.git("cherry-pick", "--quit", check=False)
+        self.git("reset", "--hard", "--quiet")
+        self.git("checkout", "--quiet", self.state["original"])
+        os.remove(self.file)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_source_argument(parser)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("tag", nargs="?", help="upstream tag, or a commit, to build the branches on")
+    group.add_argument("--resume", action="store_true", help="continue after a conflict or a failed script")
+    group.add_argument("--abort", action="store_true", help="drop the rebuild and leave all branches as they were")
+    args = parser.parse_args()
+    source = Source(args.source)
+    source.require_checkout()
+    rebuild = Rebuild(source)
+    if args.tag:
+        if rebuild.state:
+            raise MaintError("a rebuild on {} is paused; use --resume or --abort".format(rebuild.state["ref"]))
+        rebuild.start(args.tag)
+    elif rebuild.state is None:
+        raise MaintError("no rebuild is in progress")
+    elif args.abort:
+        rebuild.stop()
+        print("Dropped the rebuild; no branch was changed")
+        return 0
+    elif not rebuild.state["paused"]:
+        require_clean(source.git)
+    try:
+        rebuild.run()
+    except Paused as e:
+        print(e)
+        print("Resolve it in work/{0}, stage the files with git add, then run: bin/rebuild {0} --resume".format(source.name))
+        print("Or drop the rebuild with: bin/rebuild {} --abort".format(source.name))
+        return 1
+    except MaintError as e:
+        raise MaintError("{}\nThe rebuild is paused; fix the problem and use --resume, or drop it with --abort.".format(e))
+    return 0
+
+
+run_main(main)

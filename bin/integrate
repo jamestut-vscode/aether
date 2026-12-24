@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Regenerate the integration branch: the base, all custom branches merged, and the @final steps.
+
+The branch is only for building and testing. Do not commit to it, the next run replaces it.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from maint.git import run_main  # noqa: E402
+from maint.source import INTEGRATION, Source, add_source_argument  # noqa: E402
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_source_argument(parser)
+    parser.add_argument("--lock", action="store_true",
+                        help="also record the commit in source.lock, for a build without a release")
+    args = parser.parse_args()
+    source = Source(args.source)
+    git = source.git
+    old = git.commit("refs/heads/" + INTEGRATION)
+    with_checkout_on_it = git("symbolic-ref", "--short", "--quiet", "HEAD", check=False) == INTEGRATION
+    commit = source.build()
+    if commit == old:
+        print("{} is up to date at {}".format(INTEGRATION, commit))
+    else:
+        git("update-ref", "refs/heads/" + INTEGRATION, commit)
+        if with_checkout_on_it:
+            git("reset", "--hard", "--quiet")
+        print("{} is now {}".format(INTEGRATION, commit))
+        print("To publish it: git -C work/{} push --force-with-lease origin {}".format(source.name, INTEGRATION))
+    if args.lock:
+        print("Wrote {}; commit it.".format(source.write_pointer("source.lock", INTEGRATION, commit)))
+
+
+run_main(main)

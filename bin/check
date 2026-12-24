@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Check the custom branches, the integration branch and source.lock against sources/<source>.
+
+Custom branches: each one is in steps.list, is a straight line of commits on the base, and has exactly the listed steps in the listed order, each with its trailer.
+Integration branch, when there is one: it matches the custom branches, and running the @final steps again changes nothing.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from maint.git import run_main  # noqa: E402
+from maint.source import INTEGRATION, Source, add_source_argument  # noqa: E402
+
+
+def check_lock(source):
+    name, commit = source.lock()
+    if name is None:
+        print("source.lock: nothing recorded yet")
+        return []
+    if source.git.commit(commit) is None:
+        print("source.lock: {} is not in this checkout, not checked".format(commit))
+        return []
+    current = source.git.commit("refs/heads/" + name)
+    if current in (None, commit):
+        return []
+    if name == INTEGRATION:
+        print("source.lock: records an older {} commit".format(INTEGRATION))
+        return []
+    return ["{} is at {}, but source.lock records {}; releases must not change".format(name, current, commit)]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_source_argument(parser)
+    source = Source(parser.parse_args().source)
+    source.require_checkout()
+    git = source.git
+    tips, found = source.check_branches()
+    problems = [("custom/" + branch, text) for branch, texts in found.items() for text in texts]
+    tagged = git.commit("refs/tags/" + source.base_name)
+    if tagged not in (None, source.base):
+        problems.append(("base", "the tag {} is {} in the checkout".format(source.base_name, tagged)))
+    integration = git.commit("refs/heads/" + INTEGRATION)
+    if integration is None:
+        print("{}: not built yet".format(INTEGRATION))
+    elif not found:
+        problems += [(INTEGRATION, text) for text in source.check_build(integration, tips)]
+    problems += [("source.lock", text) for text in check_lock(source)]
+    for where, text in problems:
+        print("FAIL {}: {}".format(where, text))
+    if problems:
+        return 1
+    print("ok: {} branches with {} steps on {}".format(
+        len(tips), sum(map(len, source.branches.values())), source.base_name))
+    return 0
+
+
+run_main(main)

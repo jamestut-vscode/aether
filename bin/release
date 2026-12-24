@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Make release/<version> from the base, all custom branches and the @final steps.
+
+The version is the one the @final steps write to the source's package.json; for vscode that is productVersion in version.json. An existing release branch is never changed. The commit is recorded in source.lock.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from maint.git import Git, MaintError, run_main  # noqa: E402
+from maint.source import ROOT, VERSION_FILE, Source, add_source_argument  # noqa: E402
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_source_argument(parser)
+    args = parser.parse_args()
+    if Git(ROOT)("status", "--porcelain"):
+        raise MaintError("the aether repository has uncommitted changes; commit them first, so that the release can be traced to a commit")
+    source = Source(args.source)
+    git = source.git
+    commit = source.build()
+    version = json.loads(git("show", "{}:{}".format(commit, VERSION_FILE)))["version"]
+    branch = "release/" + version
+    for ref in ("refs/heads/" + branch, "refs/remotes/origin/" + branch):
+        if git.commit(ref):
+            raise MaintError("{} already exists and is never rewritten; choose a new version".format(branch))
+    # The empty old value makes git refuse when the branch exists after all.
+    git("update-ref", "refs/heads/" + branch, commit, "")
+    print("Created {} at {}".format(branch, commit))
+    print("Wrote {}; commit it.".format(source.write_pointer("source.lock", branch, commit)))
+    print("To publish it: git -C work/{} push origin {}".format(source.name, branch))
+
+
+run_main(main)

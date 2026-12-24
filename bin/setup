@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Prepare work/<source>: a clone of the fork, with upstream as a second remote.
+
+A new clone is shallow. It has the base, the custom branches and the integration branch, and checks out integration.
+In an existing clone, only the remotes and missing branches are added. Its checkout and its branches stay as they are.
+"""
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from maint.git import MaintError, run_main  # noqa: E402
+from maint.source import INTEGRATION, Source, add_source_argument  # noqa: E402
+
+# Only these branches: a fork on GitHub also has all of upstream's.
+FORK_BRANCHES = ("custom/*", INTEGRATION + "*", "release/*")
+
+
+def same_repository(a, b):
+    """Compare two URLs, treating git@host:path and https://host/path as the same."""
+    simple = lambda url: re.sub(r"\.git$", "", re.sub(r"^(\w+://)?(\w+@)?", "", url).replace(":", "/")).lower()
+    return simple(a) == simple(b)
+
+
+def set_remotes(git, fork, upstream):
+    urls = {name: git("remote", "get-url", name) for name in git("remote").splitlines()}
+    if "origin" in urls and "upstream" not in urls and same_repository(urls["origin"], upstream):
+        git("remote", "rename", "origin", "upstream")
+        print("Renamed the remote origin to upstream")
+        urls["upstream"] = urls.pop("origin")
+    for name, url in (("upstream", upstream), ("origin", fork)):
+        if name not in urls:
+            git("remote", "add", name, url)
+            print("Added the remote {}: {}".format(name, url))
+            if name == "origin":
+                git("config", "--unset-all", "remote.origin.fetch")
+                for pattern in FORK_BRANCHES:
+                    git("config", "--add", "remote.origin.fetch", "+refs/heads/{0}:refs/remotes/origin/{0}".format(pattern))
+        elif not same_repository(urls[name], url):
+            raise MaintError("the remote {} is {}, expected {}".format(name, urls[name], url))
+        git("config", "remote.{}.tagOpt".format(name), "--no-tags")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_source_argument(parser)
+    source = Source(parser.parse_args().source)
+    git, fork = source.git, source.config["fork"]
+    os.environ["GIT_TERMINAL_PROMPT"] = "0"  # GitHub asks for a login when a repository does not exist
+
+    reachable = subprocess.run(["git", "ls-remote", "--heads", fork, "custom/*"], stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, encoding="utf-8")
+    has_fork = reachable.returncode == 0 and bool(reachable.stdout.strip())
+    problem = "The fork {} {}".format(fork, "has no custom branches yet." if reachable.returncode == 0 else
+                                      "cannot be read. It may not exist yet, or you may be offline.\n  git: "
+                                      + (reachable.stderr.strip().splitlines() or ["no message"])[-1])
+    new = not (source.path / ".git").exists()
+    if new:
+        if not has_fork:
+            raise MaintError(problem + "\nThere is no work/{} to use instead.".format(source.name))
+        subprocess.run(["git", "init", "--quiet", str(source.path)], check=True)
+    set_remotes(git, fork, source.config["upstream"])
+
+    if git.commit(source.base) is None:
+        print("Fetching {} from upstream".format(source.base_name))
+        if new:
+            git("fetch", "--quiet", "--no-tags", "--depth=1", "upstream", source.base)
+        elif git.fetch_upstream(source.base) is None:
+            raise MaintError("cannot fetch {} from upstream".format(source.base))
+    if git.commit("refs/tags/" + source.base_name) is None:
+        git.fetch_upstream(source.base_name)  # only a name for the base, and not every base has a tag
+
+    if not has_fork:
+        print(problem)
+        print("Using the branches that are already in work/{}.".format(source.name))
+    else:
+        print("Fetching the branches from the fork")
+        git("fetch", "--quiet", "origin")
+        fetched = git("for-each-ref", "--format=%(refname:lstrip=3) %(objectname)",
+                      "refs/remotes/origin/custom", "refs/remotes/origin/" + INTEGRATION)
+        for name, commit in (line.split(" ") for line in fetched.splitlines()):
+            local = git.commit("refs/heads/" + name)
+            if local is None:
+                git("branch", "--quiet", "--track", name, "origin/" + name)
+            elif local != commit:
+                print("{} differs from the fork, left as it is".format(name))
+    if new:
+        target = INTEGRATION if git.commit("refs/heads/" + INTEGRATION) else source.base
+        git("checkout", "--quiet", target)
+        git("submodule", "--quiet", "update", "--init")
+        print("Checked out {}".format(target))
+    print("work/{0} is ready. Next: bin/check {0}".format(source.name))
+
+
+run_main(main)
