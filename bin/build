@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Build packages of Aether, and archives of them, in work/out.
+
+The source is the commit in sources/vscode/source.lock, checked out in work/build/vscode. The checkout in work/vscode is not used, and uncommitted changes there are not built.
+Everything that is already there and still matches is kept, so after an interruption or a change, run the same command again.
+"""
+
+import argparse
+import fcntl
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))
+from build import archive, portable, steps  # noqa: E402
+from build.natives import WORK, Natives  # noqa: E402
+from build.package import Packager  # noqa: E402
+from build.source import Tree  # noqa: E402
+from build.targets import PACKAGES, host  # noqa: E402
+from maint.git import MaintError, run_main  # noqa: E402
+from maint.source import INTEGRATION, Source  # noqa: E402
+
+FOLDER, OUTPUT = WORK / "build", WORK / "out"
+
+
+def find_commit(source, integration):
+    """The commit to build."""
+    source.require_checkout()
+    if integration:
+        commit = source.git.commit("refs/heads/" + INTEGRATION)
+        if not commit:
+            raise MaintError("work/{0} has no {1} branch; run bin/integrate {0}".format(source.name, INTEGRATION))
+        name = INTEGRATION
+    else:
+        name, commit = source.lock()
+        if not commit:
+            raise MaintError("sources/{0}/source.lock is empty; run bin/integrate {0} --lock".format(source.name))
+        if not source.git.commit(commit):
+            raise MaintError("the commit {} of source.lock is not in work/{}; fetch the {} branch from the fork".format(
+                commit, source.name, name))
+    print("building {} {}".format(name, commit), flush=True)
+    if source.git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"):
+        print("note: work/{} has uncommitted changes, they are not built".format(source.name), flush=True)
+    return commit
+
+
+def clean(source):
+    for path in (FOLDER, OUTPUT):
+        print("removing {}".format(path), flush=True)
+        steps.remove(path)
+    source.git("worktree", "prune")
+
+
+def build(source, packages, args):
+    commit = find_commit(source, args.integration)
+    natives = Natives(FOLDER / source.name)
+    tree = Tree(source, commit, FOLDER, natives, args.mangle)
+    tree.prepare()
+    # All downloads for the native modules come first, so that a missing one is noticed early.
+    for package in packages:
+        if package.portable:
+            for download in portable.downloads(natives, package.target).values():
+                natives.cache.get(download)
+    products = sorted({p.product for p in packages})
+    for product in products:
+        targets = list(dict.fromkeys(p.target for p in packages if p.product == product))
+        natives.build(targets, (product,))
+    tree.install()
+    tree.compile(products)
+    packager, date = Packager(tree, natives, OUTPUT), int(tree.git("log", "-1", "--format=%ct"))
+    with ThreadPoolExecutor() as pool:
+        jobs = []
+        for package in packages:
+            key = packager.make(package)
+            if args.archive:
+                path = OUTPUT / (package.output + archive.SUFFIX)
+                jobs.append(pool.submit(
+                    tree.steps.run, "archive " + package.name, [key, steps.code("archive")], [path],
+                    lambda package=package, path=path: archive.create(OUTPUT / package.output, path, date)))
+        for job in jobs:
+            job.result()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("packages", nargs="*", metavar="package",
+                        help="default: all that this machine can build, of " + ", ".join(PACKAGES))
+    parser.add_argument("--mangle", action="store_true", help="shorten names in the JavaScript; VSCode 1.127.0 itself does not compile with this")
+    parser.add_argument("--integration", action="store_true",
+                        help="build the {} branch of work/vscode instead of the commit in source.lock".format(INTEGRATION))
+    parser.add_argument("--no-archive", dest="archive", action="store_false", help="only make the folders")
+    parser.add_argument("--clean", action="store_true",
+                        help="remove everything that was built, except the native modules and the downloads, and stop")
+    args = parser.parse_args()
+    unknown = [name for name in args.packages if name not in PACKAGES]
+    if unknown:
+        parser.error("unknown package {}, choose from {}".format(unknown[0], ", ".join(PACKAGES)))
+    on_mac = host().startswith("darwin")
+    if any(PACKAGES[name].product == "app" for name in args.packages) and not on_mac:
+        raise MaintError("the Mac app needs a macOS host")
+    packages = [p for p in PACKAGES.values() if (p.name in args.packages if args.packages else on_mac or p.product != "app")]
+
+    start, source = time.time(), Source("vscode")
+    WORK.mkdir(exist_ok=True)
+    with open(str(WORK / "build.lock"), "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise MaintError("another build is running")
+        if args.clean:
+            return clean(source)
+        build(source, packages, args)
+    print("everything is up to date in {}, after {}".format(OUTPUT, steps.duration(time.time() - start)))
+
+
+run_main(main)

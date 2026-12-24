@@ -1,0 +1,6 @@
+The libraries in this folder are unmodified builds from Alpine Linux 3.22:
+
+- ld-musl-*.so.1 is musl 1.2.5 (package musl 1.2.5-r13), under the MIT license in musl-COPYRIGHT.
+- libstdc++.so.6 and libgcc_s.so.1 are from GCC 14.2.0 (packages libstdc++ 14.2.0-r6 and libgcc 14.2.0-r6), under the GNU General Public License version 3 in gcc-COPYING3 with the GCC Runtime Library Exception in gcc-COPYING.RUNTIME.
+
+Source code: https://musl.libc.org/releases/musl-1.2.5.tar.gz and https://ftp.gnu.org/gnu/gcc/gcc-14.2.0/gcc-14.2.0.tar.xz. Alpine's patches and build scripts are in main/musl and main/gcc on the branch 3.22-stable of https://gitlab.alpinelinux.org/alpine/aports.

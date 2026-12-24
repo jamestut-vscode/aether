@@ -34,3 +34,18 @@ def host():
     if not system or not arch or (system, arch) == ("darwin", "x64"):
         raise MaintError("building on {} {} is not supported".format(sys.platform, platform.machine()))
     return "{}-{}".format(system, arch)
+
+
+# What bin/build makes. output is the name of the folder and of the archive. gulp is the platform and architecture in VSCode's build, where alpine means Linux with musl.
+Package = namedtuple("Package", "name output target product gulp portable")
+
+PACKAGES = {p.name: p for p in (
+    Package("app-darwin-arm64", "Aether-darwin-arm64", TARGETS["darwin-arm64"], "app", "darwin-arm64", False),
+    Package("reh-darwin-arm64", "aether-reh-darwin-arm64", TARGETS["darwin-arm64"], "reh", "darwin-arm64", False),
+    Package("reh-linux-x64-gnu", "aether-reh-linux-x64", TARGETS["linux-x64-gnu"], "reh", "linux-x64", False),
+    Package("reh-linux-arm64-gnu", "aether-reh-linux-arm64", TARGETS["linux-arm64-gnu"], "reh", "linux-arm64", False),
+    Package("reh-linux-x64-musl", "aether-reh-linux-alpine", TARGETS["linux-x64-musl"], "reh", "alpine-x64", False),
+    Package("reh-linux-arm64-musl", "aether-reh-alpine-arm64", TARGETS["linux-arm64-musl"], "reh", "alpine-arm64", False),
+    Package("reh-linux-x64-portable", "aether-reh-linux-portable-x64", TARGETS["linux-x64-musl"], "reh", None, True),
+    Package("reh-linux-arm64-portable", "aether-reh-linux-portable-arm64", TARGETS["linux-arm64-musl"], "reh", None, True),
+)}

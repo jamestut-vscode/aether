@@ -6,7 +6,7 @@ Do not run automatic verification (builds, tests, rebuilding the custom branches
 
 ## Changing the VSCode source
 
-Aether's changes to VSCode are commits on `custom/<area>/<feature>` branches in `work/vscode`. `sources/vscode/steps.list` lists every commit, and its header explains the format. Every command in `bin/` takes the source as its first argument and explains itself with `--help`.
+Aether's changes to VSCode are commits on `custom/<area>/<feature>` branches in `work/vscode`. `sources/vscode/steps.list` lists every commit, and its header explains the format. Every command in `bin/` except `bin/build` takes the source as its first argument, and all explain themselves with `--help`.
 
 - Every custom branch sits directly on the upstream commit in `sources/vscode/base`. Never put one on another custom branch; changes that depend on each other share a branch.
 - Each commit ends with the trailer `Aether-Step: <area>/<feature> pick <step>`, matching its line in `steps.list`. Change a step by amending its commit, not by adding a fixup commit.
@@ -23,3 +23,12 @@ First find out why the commit no longer applies:
 - Upstream now does the same, or removed the feature: do not force the change in and do not drop it on your own. Tell the user and ask.
 
 If you are not sure which of these it is, ask the user. Keep the commit message and its trailer.
+
+## Building packages
+
+`bin/build` builds the commit in `sources/vscode/source.lock` in its own worktree, `work/build/vscode`. Do not edit files there; change the source as described above, then run `bin/integrate vscode --lock`.
+
+- `lib/build/targets.py` lists the packages, and `natives/natives.json` every download and native module. Each download needs a checksum.
+- Build steps are skipped by a digest of their inputs. When a step gets a new input, add it to the inputs of `steps.run`.
+- Every package is verified before it reaches `work/out`. `python3 -m lib.build.verify <package>` checks one again.
+- The code has to run on Python 3.9 with only the standard library, on macOS and Linux.
