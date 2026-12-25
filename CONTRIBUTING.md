@@ -15,7 +15,7 @@ This repository holds the tools, versions and build settings of Aether. Aether's
 - For the Mac app: a Mac with Xcode or the Command Line Developer Tools.
 - An internet connection, and about 15 GB of free space to build all packages.
 
-`bin/build` downloads everything else, including Node.js, to `work/`.
+`bin/build` downloads everything else, including Node.js and pnpm, to `work/`.
 
 ## First setup
 
@@ -56,6 +56,6 @@ The packages are then in `work/out`. See [docs/building.md](docs/building.md).
 | Move to a new version of VSCode, publish xterm.js, or make a release | [docs/upgrading.md](docs/upgrading.md) |
 | Build and check packages | [docs/building.md](docs/building.md) |
 
-To run and debug VSCode from source, follow [VSCode's own guide](https://github.com/microsoft/vscode/wiki/How-to-Contribute) in `work/vscode`, from the step that installs the dependencies. It needs the Node.js version in `work/vscode/.nvmrc`. After the first build, you can use [the one that `bin/build` downloaded](docs/building.md#using-the-downloaded-nodejs).
+To run and debug VSCode from source, follow [VSCode's own guide](https://github.com/microsoft/vscode/wiki/How-to-Contribute) in `work/vscode`, from the step that installs the dependencies. It needs pnpm, and the Node.js version in `work/vscode/.nvmrc`. After the first build, you can use [the ones that `bin/build` downloaded](docs/building.md#using-the-downloaded-nodejs-and-pnpm).
 
 After a change, run `bin/check` for its source, and commit what changed in this repository. The tools never push. They print the command to run when there is something to publish.

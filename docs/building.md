@@ -31,7 +31,6 @@ The build runs on macOS arm64, and on Linux arm64 or x64 with glibc. Every one o
 | `--integration` | Build the `integration` branch of `work/vscode` instead of the commit in `source.lock` |
 | `--no-archive` | Only make the folders, without the `.tar.xz` archives |
 | `--clean` | Remove `work/build` and `work/out`, and stop. Native modules and downloads stay. |
-| `--mangle` | Shorten names in the JavaScript. VSCode 1.127.0 itself does not compile with this. |
 
 ## What is built
 
@@ -44,7 +43,7 @@ bin/integrate vscode
 bin/build --integration reh-linux-x64-gnu
 ```
 
-Everything that is already there and still matches is kept. After an interruption or an error, run the same command again. The output of each step is in `work/build/logs`.
+Everything that is already there and still matches is kept. After an interruption or an error, run the same command again. The output of each step is in `work/build/logs`. The steps for the sources and the packages run one after the other, to keep the load on the machine low.
 
 When you add an input to a build step in `lib/build`, also add it to the inputs of its `steps.run`. Otherwise the step is skipped when only that input has changed.
 
@@ -54,25 +53,27 @@ Files are downloaded to `work/cache/downloads`, and their checksums are compared
 
 | Download | Pinned in |
 | --- | --- |
-| Node.js and its headers, the Zig compiler, prebuilt native modules, headers of krb5, the libraries of the portable REH | `natives/natives.json` |
-| npm packages | VSCode's lockfiles. npm keeps these in its own cache. |
-| Electron | `sources/vscode/electron-checksums.txt`, for `electronVersion` in `version.json` |
+| Node.js and its headers, pnpm, the Zig compiler, prebuilt native modules, headers of krb5, the libraries of the portable REH | `natives/natives.json` |
+| npm packages | VSCode's lockfiles. pnpm keeps these in `work/cache/pnpm`. The extensions `vscode-remote-resolver` and `vscext-copy-path` have lockfiles for npm, which uses its own cache. |
+| Electron and its types | `sources/vscode/electron-checksums.txt`, for `electronVersion` in `version.json` |
 | Extensions that VSCode bundles, such as the JavaScript debugger | `product.json` of VSCode |
 
 Alpine Linux removes old versions of its packages. When the build stops with `missing download` for one of them, [update the Alpine packages](#portable-reh).
 
-### Using the downloaded Node.js
+### Using the downloaded Node.js and pnpm
 
-After the first build, the Node.js of the build is in `work/cache/unpacked`. To use it and its npm in a shell, run this from the root of this repository. Replace `linux-x64` with `linux-arm64` or `darwin-arm64` as needed:
+After the first build, the Node.js and pnpm of the build are in `work/cache/unpacked`. To use them in a shell, run this from the root of this repository. Replace `linux-x64` with `linux-arm64` or `darwin-arm64` as needed:
 
 ```sh
-export PATH="$(echo "$PWD"/work/cache/unpacked/*-node-v24.15.0-linux-x64.tar.gz/bin):$PATH"
+export PATH="$(echo "$PWD"/work/cache/unpacked/*-node-v24.22.3-linux-x64.tar.gz/bin):$(echo "$PWD"/work/cache/unpacked/*-exe.linux-x64-12.26.0.tgz):$PATH"
+export PNPM_CONFIG_STORE_DIR="$PWD/work/cache/pnpm/store"
 node --version
+pnpm --version
 ```
 
 ## Native modules
 
-npm runs no install scripts in the build. All native modules come from `natives/natives.json`, which has one method for each module and system:
+The build runs no install scripts of npm packages. All native modules come from `natives/natives.json`, which has one method for each module and system:
 
 | Method | Meaning |
 | --- | --- |
@@ -91,7 +92,7 @@ npm runs no install scripts in the build. All native modules come from `natives/
 | `@vscode/fs-copyfile` | zig | none | none |
 | `@vscode/sandbox-runtime` | none | npm, x64 only | npm, x64 only |
 | `native-keymap`, app only | xcode | | |
-| `@microsoft/mxc-sdk`, `@github/copilot-darwin-arm64`, app only | npm | | |
+| `@vscode/os-proxy-resolver-darwin-arm64`, app only | npm | | |
 
 Native packages that VSCode depends on but Aether does not ship are listed under `notShipped`, each with a reason. The build stops when VSCode's lockfiles have another version than `natives.json`, or a native package that it does not list.
 
@@ -140,6 +141,6 @@ python3 -m lib.build.verify reh-linux-arm64-gnu --podman docker.io/library/debia
 
 ## Known limits
 
-- `--mangle` fails with VSCode 1.127.0, because the source does not compile with it.
+- The packages do not include the Copilot agent, its SDK or its runtime. The agent host itself is still there, but it does not start while `chat.disableAIFeatures` is on.
 - The Mac app is only built on macOS, only for arm64, and is not signed. `macos-self-sign.command` next to the app signs it on the user's Mac.
 - There is no app for Linux or Windows, and no build on Intel Macs.

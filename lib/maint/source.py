@@ -11,6 +11,7 @@ from collections import OrderedDict, namedtuple
 from pathlib import Path
 
 from .git import Checkout, Git, MaintError
+from .pnpm import Lock
 
 ROOT = Path(__file__).resolve().parents[2]
 TRAILER = "Aether-Step"
@@ -94,11 +95,12 @@ class Source:
         vscode = Source("vscode")
         if not (vscode.path / ".git").exists() or vscode.git.commit(vscode.base) is None:
             return None
-        lock = json.loads(vscode.git("show", vscode.base + ":package-lock.json"))
-        try:
-            return lock["packages"]["node_modules/" + self.config["npmPackage"]]["version"]
-        except KeyError:
+        name = "pnpm-lock.yaml"
+        lock = Lock(vscode.git("show", "{}:{}".format(vscode.base, name)), "{} of VSCode {}".format(name, vscode.base_name))
+        version = lock.version(".", self.config["npmPackage"])
+        if version is None:
             raise MaintError("VSCode {} no longer uses {}".format(vscode.base_name, self.config["npmPackage"]))
+        return version
 
     def npm_commit(self, version):
         """The commit that a version on npm was published from. Upstream has no tags for beta versions."""

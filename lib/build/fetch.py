@@ -16,13 +16,14 @@ from pathlib import Path
 from maint.git import MaintError
 
 ATTEMPTS = 3
+REGISTRY = "https://registry.npmjs.org/"
 
 # checksum is "sha256-<hex>" as in the usual lists of checksums, or "sha512-<base64>" as in npm's lockfiles.
 Download = namedtuple("Download", "url checksum")
 
 
 def npm(name, version, checksum):
-    return Download("https://registry.npmjs.org/{}/-/{}-{}.tgz".format(name, name.split("/")[-1], version), checksum)
+    return Download(REGISTRY + "{}/-/{}-{}.tgz".format(name, name.split("/")[-1], version), checksum)
 
 
 def file_checksum(path, like):

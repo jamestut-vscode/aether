@@ -47,8 +47,8 @@ While Aether is based on [Visual Studio Code](https://code.visualstudio.com), it
 - **No GitHub extensions.** GitHub's official extensions will not be included in Aether.
 - **Extensions come from Open VSX.** Aether uses [Open VSX](https://open-vsx.org) instead of Microsoft's marketplace, and does not verify the signatures of extensions.
 - **Separate settings and extensions.** Aether does not share them with other installations of Visual Studio Code.
-- **No Microsoft authentication support.** Microsoft's authentication provider is not included: you will not be able to sign in with a Microsoft account.
-- **No Copilot chat support.** GitHub Copilot chat integration is not available, and the built-in AI features are turned off by default (`chat.disableAIFeatures`).
+- **No Microsoft or GitHub sign-in.** The authentication providers for both are not included, so extensions that ask for a Microsoft or GitHub account cannot sign in.
+- **No Copilot.** GitHub Copilot is not included, and the built-in AI features are turned off by default (`chat.disableAIFeatures`). While they are off, `--agents` and links to the Agents window open a normal window. To allow the Agents window, set `chat.disableAIFeatures` to `false` in the user settings of the default profile.
 - **No macOS managed preferences.** Policies that an organization sets with a configuration profile are ignored.
 - **Legacy libc Linux REH support.** The REH package includes builds for Linux distributions with legacy libc (e.g., Enterprise Linux 7, Ubuntu 18.04).
 

@@ -69,6 +69,20 @@ class JsonFile:
         text = json.dumps(value, ensure_ascii=False, indent=indent).replace("\n", "\n" + indent)
         self.text = "{},\n{}{}: {}{}".format(self.text[:end], indent, json.dumps(key), text, self.text[end:])
 
+    def remove(self, key):
+        """Remove a key of the top level object, or accept that it is gone."""
+        members = list(self._members(_SPACE.match(self.text).end()))
+        index = next((i for i, member in enumerate(members) if member[0] == key), None)
+        if index is None:
+            return
+        if index + 1 < len(members):
+            start, end = members[index][1], members[index + 1][1]
+        elif index:
+            start, end = members[index - 1][3], members[index][3]
+        else:
+            start, end = members[index][1], members[index][3]
+        self.text = self.text[:start] + self.text[end:]
+
     def save(self):
         json.loads(self.text)
         with open(self.path, "w", encoding="utf-8", newline="") as f:

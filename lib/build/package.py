@@ -58,8 +58,7 @@ class Packager:
         self.tree.gulp("package-" + package.name, "package-vscode-" + package.gulp)
         # The extensions were compiled earlier, without their native modules.
         for item in self.natives.items(package.target, ("app",)):
-            for file in item.files if item.folder else ():
-                name = Path(item.folder, "node_modules", item.name, file)
+            for name in [Path(place, "node_modules", item.name, file) for place in item.folders if place for file in item.files]:
                 destination = verify.resources(package, folder) / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(str(self.tree.path / name), str(destination))

@@ -26,6 +26,7 @@ from . import binaries, fetch
 from .targets import APP_TARGET, MAX_VERSIONS, MAX_VERSIONS_NODE, PRODUCTS, TARGETS, host
 
 from maint.git import MaintError, run_main
+from maint.pnpm import Lock, parse
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = ROOT / "work"
@@ -37,16 +38,20 @@ FLAGS = ["-O2", "-fPIC", "-fstack-protector-strong", "-fno-strict-aliasing", "-f
 CXX_FLAGS = ["-std=c++20", "-fvisibility-inlines-hidden"]
 NAPI_VERSION = 8
 
-# One native module for one target. files: {path in the package: path in the download}
-Item = namedtuple("Item", "name folder version method source recipe files unused platform_package")
+# One native module for one target. files: {path in the package: path in the download}. folders: where node_modules with the module are in the product
+Item = namedtuple("Item", "name folders version method source recipe files unused platform_package")
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def package_of(lock_key):
-    return lock_key.rpartition("node_modules/")[2]
+# A package in one of VSCode's lockfiles. native: whether it may have a binary. nodeAddonApi: the version and checksum of this package that it is compiled with, or None
+Locked = namedtuple("Locked", "name version checksum native nodeAddonApi")
+
+
+def package_of(path):
+    return path.rpartition("node_modules/")[2]
 
 
 class Natives:
@@ -91,7 +96,7 @@ class Natives:
             source = self.download(fill(rule["from"]))
         elif method != "none":
             raise MaintError("natives.json: {} has the unknown method {}".format(name, method))
-        return Item(name, module.get("folder", ""), version, method, source, recipe, files,
+        return Item(name, module.get("folders", [""]), version, method, source, recipe, files,
                     module.get("unused", []), module.get("platformPackage", False))
 
     def items(self, target, products=("reh",)):
@@ -106,81 +111,123 @@ class Natives:
 
     # ---- VSCode's lockfiles
 
-    def _lock(self, folder):
-        path = self.vscode / folder / "package-lock.json"
+    def _read(self, name):
         try:
-            return json.loads(path.read_text(encoding="utf-8"))["packages"]
-        except (OSError, ValueError, KeyError) as e:
-            raise MaintError("cannot read {}: {!r}".format(path, e))
+            return (self.vscode / name).read_text(encoding="utf-8")
+        except OSError as e:
+            raise MaintError("{} is not a VSCode source: {}".format(self.vscode, e))
+
+    def _json(self, name):
+        try:
+            return json.loads(self._read(name))
+        except ValueError as e:
+            raise MaintError("cannot read {}: {}".format(self.vscode / name, e))
+
+    def _locks(self):
+        """What VSCode's lockfiles have for the product, without development dependencies, as {folder: (lockfile, packages, patterns of packages that it leaves out)}.
+
+        The folders are "" for the app, "remote" for the server, and the extensions, which are in both.
+        """
+        result = {}
+        for root in ("", "remote"):
+            prefix = root + "/" if root else ""
+            lock = Lock(self._read(prefix + "pnpm-lock.yaml"), prefix + "pnpm-lock.yaml")
+            # pnpm refuses to install a package with an install script that is not listed here, so this has all of them.
+            scripts = parse(self._read(prefix + "pnpm-workspace.yaml"), prefix + "pnpm-workspace.yaml")
+            if scripts.get("strictDepBuilds") != "true" or not isinstance(scripts.get("allowBuilds"), dict):
+                raise MaintError("{}pnpm-workspace.yaml no longer lists all packages with install scripts".format(prefix))
+            for importer in lock.importers:
+                if importer == "." or not root and importer.startswith("extensions"):
+                    result[root if importer == "." else importer] = lock.where, [
+                        self._locked(lock, key, scripts["allowBuilds"]) for key in lock.production(importer)], lock.ignored
+        # Extensions from other repositories have their own lockfile, from npm.
+        for path in sorted((self.vscode / "extensions").glob("*/package-lock.json")):
+            folder = path.parent.relative_to(self.vscode).as_posix()
+            if folder not in result:
+                name = folder + "/package-lock.json"
+                result[folder] = name, [
+                    Locked(package_of(key), entry["version"], entry.get("integrity"), self._may_be_native(entry, entry.get("hasInstallScript")), None)
+                    for key, entry in self._json(name).get("packages", {}).items() if key and not entry.get("dev")], []
+        return result
+
+    def _locked(self, lock, key, scripts):
+        name, version, entry = lock.package(key)
+        api = lock.dependencies(key).get("node-addon-api")
+        if api:
+            _, api_version, api_entry = lock.package(api)
+            api = api_version, api_entry["resolution"].get("integrity")
+        return Locked(name, version, entry["resolution"].get("integrity"),
+                      self._may_be_native(entry, name in scripts or "{}@{}".format(name, version) in scripts), api)
+
+    def _check_versions(self):
+        """Compare the versions of Node.js and pnpm."""
+        wanted, listed = self._json("remote/package.json").get("nativeBuild", {}).get("target"), self.config["nodeVersion"]
+        if wanted != listed:
+            yield "Node.js: nativeBuild in remote/package.json has {}, natives.json has {}".format(wanted, listed)
+        manager = self._json("package.json").get("packageManager")
+        for name, entry in self.config["downloads"].items():
+            if name.startswith("node-") and "/node-v{}-".format(listed) not in entry["url"]:
+                yield "{}: the URL is not for version {}".format(name, listed)
+            if name.startswith("pnpm-") and "pnpm@{}".format(entry["url"].rpartition("-")[2][:-len(".tgz")]) != manager:
+                yield "{}: packageManager in package.json has {}, natives.json has {}".format(name, manager, entry["url"])
 
     def check_lock(self):
         """Compare natives.json with VSCode's lockfiles. Raises when a version differs or a native module is not listed."""
-        problems = []
-        try:
-            npmrc = (self.vscode / "remote" / ".npmrc").read_text(encoding="utf-8")
-        except OSError as e:
-            raise MaintError("{} is not a VSCode source: {}".format(self.vscode, e))
-        wanted, listed = re.search(r'^target="(.*)"$', npmrc, re.MULTILINE), self.config["nodeVersion"]
-        if not wanted or wanted.group(1) != listed:
-            problems.append("Node.js: remote/.npmrc has {}, natives.json has {}".format(
-                wanted and wanted.group(1), listed))
-        for name, entry in self.config["downloads"].items():
-            if name.startswith("node-") and "/node-v{}-".format(listed) not in entry["url"]:
-                problems.append("{}: the URL is not for version {}".format(name, listed))
-
-        folders = {"", "remote"} | {
-            p.parent.relative_to(self.vscode).as_posix() for p in (self.vscode / "extensions").glob("**/package-lock.json")
-            if "node_modules" not in p.parts}
-        locks = {folder: self._lock(folder) for folder in sorted(folders)}
+        problems, locks = list(self._check_versions()), self._locks()
         for name, module in self.modules.items():
             products = module.get("products", PRODUCTS)
-            for folder in [module["folder"]] if "folder" in module else [{"app": "", "reh": "remote"}[p] for p in products]:
-                problems += self._check_module(name, module, folder, locks.get(folder, {}))
-        for folder, packages in locks.items():
-            for key, entry in packages.items():
-                if key and not entry.get("dev") and self._may_be_native(entry):
-                    name = package_of(key)
-                    if name not in self.modules and not self.not_shipped(name):
-                        problems.append("{}/package-lock.json has the native package {}@{}, which natives.json does not list".format(
-                            folder or ".", name, entry["version"]))
+            places = [folder or {"app": "", "reh": "remote"}[p] for folder in module.get("folders", [""]) for p in products]
+            for folder in dict.fromkeys(places):
+                problems += self._check_module(name, module, folder, *locks.get(folder, (folder or ".", [], [])))
+        for where, packages, _ in locks.values():
+            for package in packages:
+                if package.native and package.name not in self.modules and not self.not_shipped(package.name):
+                    problems.append("{} has the native package {}@{} ({}), which natives.json does not list".format(
+                        where, package.name, package.version, package.checksum))
         if problems:
             raise MaintError("natives.json does not match VSCode:\n  " + "\n  ".join(dict.fromkeys(problems)))
 
-    def _check_module(self, name, module, folder, packages):
-        where = "{}/package-lock.json".format(folder or ".")
-        found = {key: entry for key, entry in packages.items() if package_of(key) == name and not entry.get("dev")}
-        if "node_modules/" + name not in found:
+    def _check_module(self, name, module, folder, where, packages, ignored):
+        if folder not in ("", "remote"):
+            where = "{} for {}".format(where, folder)
+        found = [p for p in packages if p.name == name]
+        if not found:
             yield "{}: {} no longer has it".format(name, where)
-            return
-        for entry in found.values():
-            if entry["version"] != module["version"]:
-                yield "{}: {} has {} ({}), natives.json has {}".format(
-                    name, where, entry["version"], entry.get("integrity"), module["version"])
+        for package in found:
+            if package.version != module["version"]:
+                yield "{}: {} has {} ({}), natives.json has {}".format(name, where, package.version, package.checksum, module["version"])
                 return
+        locked = {(p.name, p.version): p.checksum for p in packages}
         targets = [t for t in TARGETS.values() if "reh" in module.get("products", PRODUCTS) or t.name == APP_TARGET]
-        for item in [self.item(name, target) for target in targets]:
-            if item.method == "npm" or item.recipe:
-                url, checksum = item.source.url, item.source.checksum
-                same = [e for e in packages.values() if e.get("resolved") == url]
-                if not any(e.get("integrity") == checksum for e in same):
-                    yield "{}: {} has {} for {}, natives.json has {}".format(
-                        name, where, same[0].get("integrity") if same else "no entry", url, checksum)
+        for item in [self.item(name, target) for target in targets] if found else []:
+            source = self._source_package(item)
+            # VSCode leaves out the packages of @parcel/watcher for each system, because it compiles that module itself.
+            if source and not any(fnmatchcase(source, pattern) for pattern in ignored):
+                checksum = locked.get((source, item.version), "no entry")
+                if checksum != item.source.checksum:
+                    yield "{}: {} has {} for {}@{}, natives.json has {}".format(
+                        name, where, checksum, source, item.version, item.source.checksum)
             api = (item.recipe or {}).get("nodeAddonApi")
             # The app's lockfile can have another version, but both get the same binary.
-            if api and folder:
-                entry = (packages.get("node_modules/{}/node_modules/node-addon-api".format(name))
-                         or packages.get("node_modules/node-addon-api") or {})
-                if (entry.get("version"), entry.get("integrity")) != (api, self.package("node-addon-api", api).checksum):
-                    yield "{}: {} has node-addon-api {} ({}), the recipe has {}".format(
-                        name, where, entry.get("version"), entry.get("integrity"), api)
+            if api and (folder or "reh" not in module.get("products", PRODUCTS)):
+                wanted = api, self.package("node-addon-api", api).checksum
+                for package in found:
+                    if package.nodeAddonApi != wanted:
+                        yield "{}: {} has node-addon-api {}, the recipe has {}".format(name, where, package.nodeAddonApi, wanted)
+
+    def _source_package(self, item):
+        """The npm package that an item is made from, or None."""
+        if item.method != "npm" and not item.recipe:
+            return None
+        return item.source.url[len(fetch.REGISTRY):].partition("/-/")[0]
 
     @staticmethod
-    def _may_be_native(entry):
+    def _may_be_native(entry, has_script):
         """Whether a package may have a binary: it has an install script, or it is only for some systems, one of which is a target."""
         fits = lambda names, value: not names or value in names or "!" + value not in names and names[0].startswith("!")
         if "os" in entry or "cpu" in entry:
             return any(fits(entry.get("os"), t.os) and fits(entry.get("cpu"), t.arch) for t in TARGETS.values())
-        return bool(entry.get("hasInstallScript"))
+        return bool(has_script)
 
     # ---- get and compile
 
@@ -366,9 +413,9 @@ class Natives:
         if not (folder / "node_modules").is_dir():
             raise MaintError("{} has no node_modules".format(folder))
         self._remove_others(target, folder, product)
-        for item in self.items(target, (product,)):
-            package = folder / item.folder / "node_modules" / item.name
-            if item.folder and not (folder / item.folder).is_dir():
+        for item, place in [(item, place) for item in self.items(target, (product,)) for place in item.folders]:
+            package = self.installed(folder / place, item.name)
+            if place and not (folder / place).is_dir():
                 continue  # the remote folder of a checkout has no extensions; check() finds out when a package has none
             try:
                 version = json.loads((package / "package.json").read_text(encoding="utf-8"))["version"]
@@ -390,13 +437,21 @@ class Natives:
                 count += 1
         print("{}: placed {} files in {}".format(target.name, count, folder))
 
+    @staticmethod
+    def installed(folder, name):
+        """The folder of a package in node_modules. pnpm links only direct dependencies there, and the others in node_modules/.pnpm/node_modules."""
+        modules = Path(folder) / "node_modules"
+        hoisted = modules / ".pnpm" / "node_modules" / name
+        return hoisted if hoisted.exists() and not (modules / name).exists() else modules / name
+
     def _remove_others(self, target, folder, product):
         """Remove unused files and binaries that the target cannot use, but only from packages that natives.json lists."""
         shipped = {item.name: item for item in self.items(target, (product,))}
-        for place in sorted({module.get("folder", "") for module in self.modules.values()}):
+        for place in sorted({place for module in self.modules.values() for place in module.get("folders", [""])}):
             modules = folder / place / "node_modules"
-            for package in [p for pattern in ("[!@.]*", "@*/*") for p in modules.glob(pattern)]:
-                name = package.relative_to(modules).as_posix()
+            # pnpm keeps the actual packages in .pnpm/<package>@<version>/node_modules. The rest are links to them.
+            for package in [p for top in ("", ".pnpm/*/node_modules/") for pattern in ("[!@.]*", "@*/*") for p in modules.glob(top + pattern)]:
+                name = package_of(package.as_posix())
                 item, group = shipped.get(name), self.not_shipped(name)
                 if not item and name in self.modules:
                     group = self.modules[name]
@@ -422,7 +477,8 @@ class Natives:
         for item in self.items(target, (product,)):
             for file in item.files:
                 record = json.loads(self._record(target, item.name).read_text(encoding="utf-8"))
-                expected["/".join(filter(None, (item.folder, "node_modules", item.name, file)))] = record["files"][file]
+                for place in item.folders:
+                    expected["/".join(filter(None, (place, "node_modules", item.name, file)))] = record["files"][file]
         missing, runtime, problems, count = set(expected), self.config["runtime"][product], [], 0
         for path, data, executable in binaries.find(folder):
             count += 1

@@ -60,7 +60,7 @@ git commit -a --fixup=<commit>
 GIT_SEQUENCE_EDITOR=true git rebase -i --autosquash 1.127.0
 ```
 
-Keep the trailer. If the commit message no longer describes the change, update it too. If the change needs another npm package, put the change to `package-lock.json` in the same commit.
+Keep the trailer. If the commit message no longer describes the change, update it too. If the change needs another npm package, put the change to `pnpm-lock.yaml` in the same commit. [Upgrading](upgrading.md#lockfiles) explains how to make it.
 
 Then, from the root of this repository, make `integration` again and record it as the commit to build:
 

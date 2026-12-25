@@ -33,25 +33,28 @@ Before resolving, find out why the commit no longer applies:
 - **Upstream now does the same.** Take upstream's version. A commit that changes nothing is dropped, and the command names it at the end.
 - **Upstream removed the feature.** Decide whether the step is still wanted.
 
-For conflicts in `package.json` and `package-lock.json`, do not merge the lockfile by hand. Take the files of the new version, and repeat the change with npm. For the step `custom-xterm`, use the URL that the old commit has in `package.json`:
+#### Lockfiles
+
+VSCode has a `pnpm-lock.yaml` in its root, for the app and the extensions, and others in `build` and `remote`. Do not merge a lockfile by hand. Take the one of the new version, resolve the conflicts in the other files, and let pnpm update it. [Using the downloaded Node.js and pnpm](building.md#using-the-downloaded-nodejs-and-pnpm) explains how to get the right version.
 
 ```sh
 cd work/vscode
-git checkout HEAD -- package.json package-lock.json
-npm install --package-lock-only --ignore-scripts --save-exact "@xterm/xterm@<URL>"
-git add package.json package-lock.json
+git checkout HEAD -- pnpm-lock.yaml
+pnpm install --lockfile-only --ignore-scripts
+git add pnpm-lock.yaml
 ```
 
-For a step that removes a package, use `npm uninstall --package-lock-only --ignore-scripts <package>` in each folder that the commit changes. See [Using the downloaded Node.js](building.md#using-the-downloaded-nodejs) if you do not have the right npm.
+This is for the root. If the commit also changes `remote/package.json`, do the same in `remote`. When a commit only removes packages, its lockfile should only lose entries.
+
+For the step `custom-xterm`, take `package.json` of the new version too, and use this instead of `pnpm install`, with the URL that the old commit has in `package.json`:
+
+```sh
+pnpm add --workspace-root --lockfile-only --ignore-scripts --save-exact "@xterm/xterm@<URL>"
+```
 
 ### 2. Remove steps that are no longer needed
 
 For each step that `bin/rebuild` reports as dropped, delete its line from `sources/vscode/steps.list`. If that was the only step of its branch, also delete the branch with `git -C work/vscode branch -D custom/<area>/<feature>`.
-
-Two steps are temporary, and their commit messages say when to drop them:
-
-- `build/electron-version`: when upstream no longer hardcodes the Electron version in `build/lib/electron.ts`. The rebuild may drop it by itself.
-- `build/copilot-types`: when `src/vs/platform/agentHost` compiles without the type annotation. The rebuild does not notice this. Remove the branch, build, and put it back if the compilation fails.
 
 [Removing a step](branches.md#removing-a-step) explains how.
 
@@ -61,10 +64,10 @@ In `version.json`:
 
 - `productVersion`: the new VSCode version with `-m1`.
 - `ipcVersion`: the new VSCode version with `-m1`, because the protocol may have changed.
-- `electronVersion`: at least the `target` in `.npmrc` of the new version, which this shows:
+- `electronVersion`: at least the `target` under `nativeBuild` in `package.json` of the new version, which this shows:
 
 ```sh
-git -C work/vscode show 1.128.0:.npmrc
+git -C work/vscode show 1.128.0:package.json | grep -A 3 '"nativeBuild"'
 ```
 
 If you changed `electronVersion`, get the checksums of that release:
@@ -94,8 +97,9 @@ It lists every difference. For npm packages, the message has the new version and
 - **npm packages:** update `version` under `modules`, and the entry with the checksum under `packages`.
 - **Platform packages**, such as `@parcel/watcher-linux-x64-glibc`: update their entries under `packages` too.
 - **Node.js:** update `nodeVersion`, and the URL and checksum of every `node-*` download. The checksums are in `SHASUMS256.txt` next to the files, on `nodejs.org/dist/v<version>/` and, for the musl builds, on `unofficial-builds.nodejs.org/download/release/v<version>/`. Write them as `sha256-<hex>`.
+- **pnpm:** update the URL and checksum of every `pnpm-*` download to the version under `packageManager` in `package.json`. The checksums are at the start of `pnpm-lock.yaml`, in the entries `@pnpm/exe.<system>`.
 - **kerberos:** the macOS and glibc builds are downloads from the project's GitHub releases, with an entry for each system under `downloads`.
-- **Modules with a recipe** in `natives/recipes`: compare the recipe with the `binding.gyp` of the new version, and update sources, defines, and the version of `node-addon-api`.
+- **Modules with a recipe** in `natives/recipes`: compare the recipe with the `binding.gyp` of the new version, and update sources, defines, and the version of `node-addon-api`, which is the one in `remote/pnpm-lock.yaml`.
 - **A native package that is not listed:** add it to `modules` when Aether ships it, or to `notShipped` with the reason when it does not.
 
 ### 5. Follow with xterm.js
@@ -165,7 +169,7 @@ Then continue with [Releasing](#releasing).
    git -C work/xterm push origin release/<version>:refs/tags/<version>
    ```
 
-5. Make the tarball, with the Node.js version of the build. [Using the downloaded Node.js](building.md#using-the-downloaded-nodejs) explains how to get it.
+5. Make the tarball, with the Node.js version of the build. [Using the downloaded Node.js and pnpm](building.md#using-the-downloaded-nodejs-and-pnpm) explains how to get it.
 
    ```sh
    git -C work/xterm switch release/<version>
@@ -188,18 +192,18 @@ git -C work/xterm push --force-with-lease origin 'refs/heads/custom/*' integrati
 
 ## Switching VSCode to a new xterm.js
 
-The step `custom-xterm`, the first commit of `custom/workbench/terminal`, has the URL of the release and its checksum. Run this in `work/vscode`, with the Node.js version from its `.nvmrc` and with a branch checked out. Replace both occurrences of `<version>`:
+The step `custom-xterm`, the first commit of `custom/workbench/terminal`, has the URL of the release and its checksum. Run this in `work/vscode`, with [the Node.js and pnpm of the build](building.md#using-the-downloaded-nodejs-and-pnpm) and with a branch checked out. Replace both occurrences of `<version>`:
 
 ```sh
 git checkout --detach custom/workbench/terminal~1
-npm install --package-lock-only --ignore-scripts --save-exact "@xterm/xterm@https://github.com/jamestut-vscode/aether-xterm/releases/download/<version>/xtermjs.tar.gz"
-git commit --amend --no-edit --no-verify package.json package-lock.json
+pnpm add --workspace-root --lockfile-only --ignore-scripts --save-exact "@xterm/xterm@https://github.com/jamestut-vscode/aether-xterm/releases/download/<version>/xtermjs.tar.gz"
+git commit --amend --no-edit --no-verify package.json pnpm-lock.yaml
 git cherry-pick custom/workbench/terminal
 git branch -f custom/workbench/terminal HEAD
 git checkout -
 ```
 
-The last command returns to the branch that was checked out before. The warnings of npm about unknown project config are normal. `git show custom/workbench/terminal~1` should only change `package.json` and `package-lock.json`, and only the entries of `@xterm/xterm`.
+The last command returns to the branch that was checked out before. `git show custom/workbench/terminal~1` should only change `package.json` and `pnpm-lock.yaml`, and only the entries of `@xterm/xterm`.
 
 Then, from the root of this repository:
 

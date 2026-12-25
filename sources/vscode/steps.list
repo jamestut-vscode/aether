@@ -44,7 +44,6 @@ workbench/no-window-tabs pick no-explicit-window-tab
 
 extensions/bundled pick remote-resolver
 extensions/bundled pick copy-path
-extensions/no-microsoft-auth pick exclude-auth-extensions
 extensions/proposed-api pick allow-for-all
 extensions/no-signature-check pick skip-verification
 extensions/large-file-sync pick large-file-sync-setting
@@ -52,15 +51,19 @@ extensions/markdown-preview pick retain-context
 
 privacy/copilot-off pick disable-by-default
 privacy/copilot-off pick no-extension-compile
-privacy/device-id pick fixed-device-id
-privacy/device-id pick no-deviceid-package
+privacy/copilot-off pick no-copilot-setup
+privacy/copilot-off pick no-copilot-agent
+privacy/copilot-off pick no-agent-host
+privacy/copilot-off pick no-copilot-cli
+privacy/copilot-off pick block-agents-window
+privacy/no-microsoft pick fixed-device-id
+privacy/no-microsoft pick no-deviceid-package
+privacy/no-microsoft pick exclude-auth-extensions
 
 build/packaging pick packaging-tasks
 build/packaging pick cli-application-name
 build/minify-non-ascii pick skip-check
 build/exclude-tests pick exclude-test-dirs
-build/electron-version pick version-from-npmrc
-build/copilot-types pick annotate-event-type
 build/debug-launch pick attach-compound
 build/no-policy-watcher pick skip-on-macos
 

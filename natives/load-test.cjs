@@ -94,6 +94,18 @@ const tests = {
 		expect(!error || error.message, 'no message');
 		return error ? `called the system library: ${error.message.split('\n')[0].slice(0, 90)}` : 'made a token';
 	},
+	async '@vscode/fs-copyfile'() {
+		// It uses its own binary only on macOS, and Node.js on Linux.
+		const { cp, isCloneSupported } = load('@vscode/fs-copyfile');
+		const from = path.join(temp, 'copy-from'), to = path.join(temp, 'copy-to');
+		fs.mkdirSync(from);
+		fs.writeFileSync(path.join(from, 'file'), 'copied');
+		fs.symlinkSync('file', path.join(from, 'link'));
+		await cp(from, to, { force: true, recursive: true, verbatimSymlinks: true });
+		expect(fs.readFileSync(path.join(to, 'file'), 'utf8') === 'copied', 'the file has other contents');
+		expect(fs.readlinkSync(path.join(to, 'link')) === 'file', 'the link has another target');
+		return `copied a folder, ${isCloneSupported(from) ? 'with' : 'without'} clones`;
+	},
 	async '@vscode/sandbox-runtime'() {
 		const file = path.join(root, 'node_modules/@vscode/sandbox-runtime/vendor/seccomp', process.arch, 'apply-seccomp');
 		if (process.platform !== 'linux' || process.arch !== 'x64') { return 'has no binary for this system'; }

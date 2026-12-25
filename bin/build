@@ -55,7 +55,7 @@ def clean(source):
 def build(source, packages, args):
     commit = find_commit(source, args.integration)
     natives = Natives(FOLDER / source.name)
-    tree = Tree(source, commit, FOLDER, natives, args.mangle)
+    tree = Tree(source, commit, FOLDER, natives)
     tree.prepare()
     # All downloads for the native modules come first, so that a missing one is noticed early.
     for package in packages:
@@ -69,7 +69,7 @@ def build(source, packages, args):
     tree.install()
     tree.compile(products)
     packager, date = Packager(tree, natives, OUTPUT), int(tree.git("log", "-1", "--format=%ct"))
-    with ThreadPoolExecutor() as pool:
+    with ThreadPoolExecutor(2) as pool:
         jobs = []
         for package in packages:
             key = packager.make(package)
@@ -86,7 +86,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("packages", nargs="*", metavar="package",
                         help="default: all that this machine can build, of " + ", ".join(PACKAGES))
-    parser.add_argument("--mangle", action="store_true", help="shorten names in the JavaScript; VSCode 1.127.0 itself does not compile with this")
     parser.add_argument("--integration", action="store_true",
                         help="build the {} branch of work/vscode instead of the commit in source.lock".format(INTEGRATION))
     parser.add_argument("--no-archive", dest="archive", action="store_false", help="only make the folders")

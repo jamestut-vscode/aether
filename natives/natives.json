@@ -13,28 +13,40 @@
             "checksum": "sha256-3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
         },
         "node-headers": {
-            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-headers.tar.gz",
-            "checksum": "sha256-9a9250039fef572d0bcc110ac5e78055faf5604421211d2d5f578ebc5a34e703"
+            "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-headers.tar.gz",
+            "checksum": "sha256-bc93bde109befc916a62348caae708a48f9550150d786398fea2d773607c18da"
         },
         "node-darwin-arm64": {
-            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-darwin-arm64.tar.gz",
-            "checksum": "sha256-372331b969779ab5d15b949884fc6eaf88d5afe87bde8ba881d6400b9100ffc4"
+            "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.gz",
+            "checksum": "sha256-ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd"
         },
         "node-linux-x64-gnu": {
-            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-linux-x64.tar.gz",
-            "checksum": "sha256-44836872d9aec49f1e6b52a9a922872db9a2b02d235a616a5681b6a85fec8d89"
+            "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.gz",
+            "checksum": "sha256-061ec3e3062115705b56b51fa9cc330ab50d34b6969387d4e4b1a50c6809acc2"
         },
         "node-linux-arm64-gnu": {
-            "url": "https://nodejs.org/dist/v24.15.0/node-v24.15.0-linux-arm64.tar.gz",
-            "checksum": "sha256-73afc234d558c24919875f51c2d1ea002a2ada4ea6f83601a383869fefa64eed"
+            "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.gz",
+            "checksum": "sha256-261af2af250dfd7e9f25cf151d1b2713a0adf8f10a9ad116c4947f68627affe8"
         },
         "node-linux-x64-musl": {
-            "url": "https://unofficial-builds.nodejs.org/download/release/v24.15.0/node-v24.15.0-linux-x64-musl.tar.gz",
-            "checksum": "sha256-f55af5bd489c5347b113ca6594cae00a54b30ba57ac5875324311bfc6f4762e3"
+            "url": "https://unofficial-builds.nodejs.org/download/release/v24.22.3/node-v24.22.3-linux-x64-musl.tar.gz",
+            "checksum": "sha256-2db4f8a40abe5f5b5d119964223fedc9c4c7c5e7c632901ae860af522c7844b2"
         },
         "node-linux-arm64-musl": {
-            "url": "https://unofficial-builds.nodejs.org/download/release/v24.15.0/node-v24.15.0-linux-arm64-musl.tar.gz",
-            "checksum": "sha256-31e98aa960a067da91edffd5d93bc46657b5d2a8029612c359f5f2ac0060152a"
+            "url": "https://unofficial-builds.nodejs.org/download/release/v24.22.3/node-v24.22.3-linux-arm64-musl.tar.gz",
+            "checksum": "sha256-248c96a84f6c8338646b9fd73bf125124678f8fb08db5f23023f462055e0eedc"
+        },
+        "pnpm-darwin-arm64": {
+            "url": "https://registry.npmjs.org/@pnpm/exe.darwin-arm64/-/exe.darwin-arm64-12.26.0.tgz",
+            "checksum": "sha512-pk0zRMEYZUf63PSn9sc9IQ8tLixHRpAGem34qyKAYtTKELcbufQ2X271MlS6EJbGiciFC21Wea3h3wWBra1vHQ=="
+        },
+        "pnpm-linux-arm64": {
+            "url": "https://registry.npmjs.org/@pnpm/exe.linux-arm64/-/exe.linux-arm64-12.26.0.tgz",
+            "checksum": "sha512-UrKGXpcTmvm7S8nEMCcJk0nRq/GtuJU+bhYaXtjQ/9nKT9HEINmMLEZJeli9wfgfgr+cWP1hv4SPhgZAOERX/w=="
+        },
+        "pnpm-linux-x64": {
+            "url": "https://registry.npmjs.org/@pnpm/exe.linux-x64/-/exe.linux-x64-12.26.0.tgz",
+            "checksum": "sha512-MZiMSTkC8buH3EGfkDootc2WvE/5tUzXhrM6hVcCgDWS7WbU7AefjLAp7hEjBw74E88JXglp7d+A0BSbRt91yA=="
         },
         "kerberos-2.1.1-darwin-arm64": {
             "url": "https://github.com/mongodb-js/kerberos/releases/download/v2.1.1/kerberos-v2.1.1-napi-v4-darwin-arm64.tar.gz",
@@ -77,10 +89,8 @@
             "checksum": "sha256-0d2f054057a4f932e985a129eccb79908b40964185139a0a609aed3032aba064"
         }
     },
-    "nodeVersion": "24.15.0",
+    "nodeVersion": "24.22.3",
     "packages": {
-        "@github/copilot-darwin-arm64@1.0.65": "sha512-NFc4xIstZNiIuAYkurQT5DVtbZjBoZ/z6yt/Ffcom7Y5QGjfpN4BFuekv9k+OADRioxxR99NgmhjbuNPWtQhNQ==",
-        "@microsoft/mxc-sdk@0.6.1": "sha512-jpbJU/xfF4qLWcNMplDTUX/q13m2A6vYao1QN3lkZaQlzsRce95H+iU0Qu0wlweJZ2gx6eY1PRQU+/bnQki/dw==",
         "@parcel/watcher-darwin-arm64@2.5.6": "sha512-Z2ZdrnwyXvvvdtRHLmM4knydIdU9adO3D4n/0cVipF3rRiwP+3/sfzpAwA/qKFL6i1ModaabkU7IbpeMBgiVEA==",
         "@parcel/watcher-linux-arm64-glibc@2.5.6": "sha512-f2g/DT3NhGPdBmMWYoxixqYr3v/UXcmLOYy16Bx0TM20Tchduwr4EaCbmxh1321TABqPGDpS8D/ggOTaljijOA==",
         "@parcel/watcher-linux-arm64-musl@2.5.6": "sha512-qb6naMDGlbCwdhLj6hgoVKJl2odL34z2sqkC7Z6kzir8b5W65WYDpLB6R06KabvZdgoHI/zxke4b3zR0wAbDTA==",
@@ -89,16 +99,17 @@
         "@parcel/watcher@2.5.6": "sha512-tmmZ3lQxAe/k/+rNnXQRawJ4NjxO2hqiOLTHvWchtGZULp4RyFeh6aU4XdOYBFe2KE1oShQTv4AblOs2iOrNnQ==",
         "@vscode/fs-copyfile@2.0.0": "sha512-ARb4+9rN905WjJtQ2mSBG/q4pjJkSRun/MkfCeRkk7h/5J8w4vd18NCePFJ/ZucIwXx/7mr9T6nz9Vtt1tk7hg==",
         "@vscode/native-watchdog@1.4.6": "sha512-C2hsQFVYF2hBv7sa7OztRBimrMsEofGNh/lYs7MIPpKdhyJpYSpDb5iu/bilgLqSO61PLBCJ5xw6iFI21LI+9Q==",
+        "@vscode/os-proxy-resolver-darwin-arm64@0.4.0": "sha512-QNYOWxTaQ9D/rUf88LjOPYAkMXsX2yGvECW/6Ii0BO5gBr7lZZRDa7lfYqjjcmIiJoxxu/83Wi1pXlB0ZT9UDw==",
         "@vscode/ripgrep-universal@1.18.0": "sha512-kgrAVy1L/v/8erAjo+I720ifTf7o4rvYUwgsuEu97XAEBtPT9sk3HhcSgFpxMydvNmwdJtXo9/AVee7JjocTrg==",
         "@vscode/sandbox-runtime@0.0.1": "sha512-Jy3iKmNXGD1HcLJkT3YS2l+n5S7H41buvMsZER/EC3nx24fSu1vhg1y9RDzLDwq7wEh7CZTEJBwRcYjV9OAFvQ==",
         "@vscode/spdlog@0.15.8": "sha512-Jh8M6b2vJfBmQua9aAiYa9sdd/htw+/71b7GZlI3v2DGbsAXIYo7gIokrfx1/0XtQPTPoJ8RKtQ9hNSPlnfXUQ==",
         "@vscode/sqlite3@5.1.12-vscode": "sha512-WLTftbMtK3Ni0s+q46qtKJ2CFtA3YrS5N4GcrETDCxqNTQAvk1LlYlG3RwGE6vZLcUqPt3TCHobijYeNUhEQ9Q==",
         "kerberos@2.1.1": "sha512-414s1G/qgK2T60cXnZsHbtRj8Ynjg0DBlQWeY99tkyqQ2e8vGgFHvxRdvjTlLHg/SxBA0zLQcGE6Pk6Dfq/BCA==",
-        "native-keymap@3.3.9": "sha512-d/ydQ5x+GM5W0dyAjFPwexhtc9CDH1g/xWZESS5CXk16ThyFzSBLvlBJq1+FyzUIFf/F2g1MaHdOpa6G9150YQ==",
+        "native-keymap@3.5.0": "sha512-exekizmRwj2a0Gr+9/8OjnXQjGPo6yXwkFkIo5SWpw7JQmECfa+sXTWKA21UW7LmQ3OByvJlmr+cHlsHCPkmZw==",
         "node-addon-api@7.1.0": "sha512-mNcltoe1R8o7STTegSOHdnJNN7s5EUvhoS7ShnTHDyOSd+8H+UdWODq6qSv67PjC8Zc5JRT8+oLAMCr0SIXw7g==",
         "node-addon-api@7.1.1": "sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==",
         "node-addon-api@8.7.0": "sha512-9MdFxmkKaOYVTV+XVRG8ArDwwQ77XIgIPyKASB1k3JPq3M8fGQQQE3YpMOrKm6g//Ktx8ivZr8xo1Qmtqub+GA==",
-        "node-pty@1.2.0-beta.13": "sha512-ZbbJ7aJdmvRA53bw30D6YSJJKqo1IXTojD0kJeHZ/xZIxr7p1DCmvOmrOnjUo/rn1z4MDwKQGpx0C7K+cRKETw=="
+        "node-pty@1.2.0-beta.19": "sha512-0+5A9oLX4GYEaPTNAxhVKe8AF4yCnJWdR7V5l4LO9crYafPtJyU73pLDxNxpYvXVuT+4JxxRXZmq4fPTI6630A=="
     },
     "modules": {
         "@parcel/watcher": {
@@ -139,7 +150,7 @@
             }
         },
         "node-pty": {
-            "version": "1.2.0-beta.13",
+            "version": "1.2.0-beta.19",
             "unused": [
                 "prebuilds/*"
             ],
@@ -215,7 +226,10 @@
         },
         "@vscode/fs-copyfile": {
             "version": "2.0.0",
-            "folder": "extensions/git",
+            "folders": [
+                "",
+                "extensions/git"
+            ],
             "targets": {
                 "darwin-*": {
                     "method": "zig",
@@ -247,7 +261,7 @@
             }
         },
         "native-keymap": {
-            "version": "3.3.9",
+            "version": "3.5.0",
             "products": [
                 "app"
             ],
@@ -258,42 +272,17 @@
                 }
             }
         },
-        "@microsoft/mxc-sdk": {
-            "version": "0.6.1",
-            "products": [
-                "app"
-            ],
-            "targets": {
-                "darwin-*": {
-                    "method": "npm",
-                    "files": {
-                        "bin/{arch}/mxc-exec-mac": "bin/{arch}/mxc-exec-mac"
-                    }
-                }
-            }
-        },
-        "@github/copilot-darwin-arm64": {
-            "version": "1.0.65",
+        "@vscode/os-proxy-resolver-darwin-arm64": {
+            "version": "0.4.0",
             "products": [
                 "app"
             ],
             "platformPackage": true,
-            "unused": [
-                "copilot",
-                "clipboard/*",
-                "foundry-local-sdk/*",
-                "pvrecorder/*",
-                "prebuilds/*/computer-use-mcp",
-                "prebuilds/*/Copilot Computer Use.app/*",
-                "prebuilds/*/cli-native.node"
-            ],
             "targets": {
                 "darwin-arm64": {
                     "method": "npm",
                     "files": {
-                        "prebuilds/darwin-arm64/runtime.node": "prebuilds/darwin-arm64/runtime.node",
-                        "ripgrep/bin/darwin-arm64/rg": "ripgrep/bin/darwin-arm64/rg",
-                        "tgrep/bin/darwin-arm64/tgrep": "tgrep/bin/darwin-arm64/tgrep"
+                        "os_proxy_resolver.node": "os_proxy_resolver.node"
                     }
                 }
             }
@@ -309,13 +298,36 @@
         },
         {
             "packages": [
-                "@github/copilot-darwin-*",
-                "@github/copilot-linux-*",
-                "@github/copilot-linuxmusl-*",
-                "@github/copilot-win32-*"
+                "@microsoft/copilot-sdk-*"
             ],
             "platformPackage": true,
-            "reason": "only the app has the Copilot runtime"
+            "reason": "the runtime of the Copilot agent, which is not shipped"
+        },
+        {
+            "packages": [
+                "koffi"
+            ],
+            "reason": "the Copilot SDK needs it only to run its runtime in the same process, which VSCode does not do"
+        },
+        {
+            "packages": [
+                "@koromix/koffi-*"
+            ],
+            "platformPackage": true,
+            "reason": "the binaries of koffi"
+        },
+        {
+            "packages": [
+                "foundry-local-sdk"
+            ],
+            "reason": "only for dictation in the chat, and VSCode leaves the binaries out of its packages too"
+        },
+        {
+            "packages": [
+                "@vscode/os-proxy-resolver-*"
+            ],
+            "platformPackage": true,
+            "reason": "only the app uses @vscode/os-proxy-resolver, and there is an app only for macOS on arm64"
         },
         {
             "packages": [
@@ -363,13 +375,6 @@
                 "@img/sharp-*"
             ],
             "reason": "only in the Copilot extension, which is not shipped"
-        },
-        {
-            "packages": [
-                "@azure/msal-node-extensions",
-                "@azure/msal-node-runtime"
-            ],
-            "reason": "only in the Microsoft authentication extension, which is not shipped"
         },
         {
             "packages": [
