@@ -213,7 +213,7 @@ git commit -m "Use xterm.js <version>" sources/vscode/source.lock
 
 A complete release has all packages. The Mac app needs macOS, so make it on a Mac.
 
-1. Set `productVersion` in `version.json` to a version that has not been released. Change `ipcVersion` too if the app and the server are no longer compatible with the last release.
+1. Set `productVersion` in `version.json` to a version that has not been released. If the app and the server are no longer compatible with the last release, set `ipcVersion` to the same version.
 2. Make and check the source, and commit everything. `bin/release` refuses to run with uncommitted changes here.
 
    ```sh

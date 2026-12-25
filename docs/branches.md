@@ -123,7 +123,7 @@ The `@final` steps take their input from this repository. Change it there, and r
 | Electron | `electronVersion` in `version.json` |
 
 - `productVersion` is the VSCode version with `-m<number>`. Every release needs a new one.
-- An app and a server only connect when they have the same `ipcVersion`. Change it when a change to the source makes them incompatible.
+- An app and a server only connect when they have the same `ipcVersion`. Change it when a change to the source makes them incompatible, and set it to the first `productVersion` that has the change. For example, a change that is first released in `1.127.0-m6` makes `ipcVersion` `1.127.0-m6`. Releases that stay compatible keep it.
 - `electronVersion` cannot be older than the one upstream uses. After changing it, update the checksums, and commit the changed file:
 
 ```sh
