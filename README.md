@@ -101,6 +101,8 @@ Some notable improvements to the remote development capabilities are:
   Using operating system's native communication primitives instead of Chromium's, instantaneous and reliable reconnection can be achieved.
 - **User interface optimized for reconnection.**  
   The user interface is optimized for this project's remote development capabilities. Reconnection prompts are now minimal and do not steal focus.
+- **Clean closing of remote windows.**  
+  Closing a remote window also ends its session on the server. If the connection is lost, the window reconnects first. To close it without waiting, click **Close Now** (or **Quit Now**) in the dialog. The session then stays on the server until the time for reconnecting has passed.
 - **Multiple transport methods.**  
   It is possible to connect to the REH using several different connection methods. Refer to [this document](https://github.com/jamestut-vscode/vscode-remote-resolver) for more details.
 - **Legacy libc Linux REH support.**  
@@ -109,11 +111,9 @@ Some notable improvements to the remote development capabilities are:
 ## Other Changes
 
 - **Updated built-in terminal.**  
-  The built-in terminal uses [my modified version of xterm.js](https://github.com/jamestut-vscode/aether-xterm). The mouse always selects text and scrolls back, even in programs that use the mouse themselves, such as `tmux` and `vim`. Turn on `terminal.integrated.allowMouseReporting` to let those programs have the mouse. Links no longer open when you select text in them.
+  The built-in terminal uses [my modified version of xterm.js](https://github.com/jamestut-vscode/aether-xterm). The mouse always selects text and scrolls back, even in programs that use the mouse themselves, such as `tmux` and `vim`. Turn on `terminal.integrated.allowMouseReporting` to let those programs have the mouse. Selecting text in a link while you hold the key that opens links (Cmd, or Option if `editor.multiCursorModifier` is set to `ctrlCmd`) no longer opens the link.
 - **Enable proposed API for all extensions.**  
   All extensions can now use proposed APIs without having to run this version of VSCode with a special command line argument.
-- **Increase input polling to max 250 Hz.**  
-  The maximum input polling rate has been increased to 250 Hz (up from 120 Hz previously). However, this change only affects the maximum polling rate; if your device has a 120 Hz display, it will still be capped at 120 Hz.
 - **Non intrusive autocomplete.**  
   Just type or copy-paste the file or folder path you want to open, even on high latency connections to Remote Extension Host! The auto-complete feature won't interfere with what you've already typed or pasted!
 - **No automatic expansion of minimized editor group**  
@@ -123,9 +123,7 @@ Some notable improvements to the remote development capabilities are:
 - **Allow extensions to access large files**  
   Extensions can now access large files. Enable the **Large File Sync** setting (`editor.largeFileSync`) to activate this feature.
 - **Hidden side bars and panel.**  
-  New windows start with the side bars and the panel hidden.
-- **Color theme is not written to the settings.**  
-  A theme that you pick in the user interface is applied, but not saved to your settings. To set it permanently, add `workbench.colorTheme` to your `settings.json`.
+  Every window starts with the side bars and the panel hidden, even if they were open when you last used the folder or workspace. Only **Developer: Reload Window** keeps them open.
 - **Copy file name actions.**  
   Context menu actions copy the name of a file, or its name or path with the current line number.
 

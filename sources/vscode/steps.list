@@ -18,7 +18,7 @@ server/ipc-version pick unify-remote-cli-script
 server/grace-period pick keep-grace-time
 server/grace-period pick default-24h
 server/no-connection-token pick no-token-by-default
-server/no-glibc-check pick skip-glibc-check
+server/download-routing pick connected-window
 
 remote/reconnect-timing pick reconnect-intervals
 remote/reconnect-timing pick per-step-timeout
@@ -27,6 +27,8 @@ remote/reconnect-timing pick retry-unknown-errors
 remote/reconnect-ui pick indicator-while-waiting
 remote/reconnect-ui pick instant-progress
 remote/reconnect-ui pick minimal-prompt
+remote/clean-close pick wait-for-server
+remote/clean-close pick closing-dialog
 remote/recent-workspaces pick host-independent-recents
 remote/recent-workspaces pick copy-workspace-identifier
 remote/workspace-fixes pick stop-hosts-after-enter
@@ -36,11 +38,9 @@ workbench/file-dialog pick keep-file-name
 workbench/file-dialog pick non-intrusive-autocomplete
 workbench/terminal pick custom-xterm
 workbench/terminal pick mouse-reporting-option
-workbench/theme-detection pick no-theme-setting-write
 workbench/no-auto-expand-groups pick no-auto-expand
 workbench/hide-panels pick hide-by-default
 workbench/no-window-tabs pick no-explicit-window-tab
-workbench/listener-delay pick 4ms-throttle
 
 extensions/bundled pick remote-resolver
 extensions/bundled pick copy-path
@@ -52,7 +52,6 @@ extensions/markdown-preview pick retain-context
 
 privacy/copilot-off pick disable-by-default
 privacy/copilot-off pick no-extension-compile
-privacy/copilot-off pick no-direct-cli-dependency
 privacy/device-id pick fixed-device-id
 privacy/device-id pick no-deviceid-package
 
