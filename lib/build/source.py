@@ -15,7 +15,7 @@ from .targets import host
 
 from maint.git import Git, MaintError
 
-# These would change what npm, pnpm and VSCode's build scripts do. CI, for example, removes the source maps from the app.
+# These would change what npm, pnpm and VSCode's build scripts do. CI, for example, makes the JavaScript of the app refer to source maps on Microsoft's CDN.
 UNWANTED_ENVIRONMENT = re.compile(
     r"(p?npm_|VSCODE_|BUILD_|GITHUB_|ELECTRON_).*|CI|TF_BUILD|NODE_(ENV|OPTIONS|PATH)|GIT_(DIR|WORK_TREE|INDEX_FILE)", re.IGNORECASE)
 

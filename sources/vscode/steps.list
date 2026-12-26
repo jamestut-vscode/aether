@@ -62,6 +62,7 @@ privacy/no-microsoft pick exclude-auth-extensions
 
 build/packaging pick packaging-tasks
 build/packaging pick cli-application-name
+build/packaging pick no-source-maps
 build/minify-non-ascii pick skip-check
 build/exclude-tests pick exclude-test-dirs
 build/debug-launch pick attach-compound

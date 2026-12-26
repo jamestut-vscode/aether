@@ -142,5 +142,6 @@ python3 -m lib.build.verify reh-linux-arm64-gnu --podman docker.io/library/debia
 ## Known limits
 
 - The packages do not include the Copilot agent, its SDK or its runtime. The agent host itself is still there, but it does not start while `chat.disableAIFeatures` is on.
+- The app does not include the Agents window, and no package has source maps.
 - The Mac app is only built on macOS, only for arm64, and is not signed. `macos-self-sign.command` next to the app signs it on the user's Mac.
 - There is no app for Linux or Windows, and no build on Intel Macs.
