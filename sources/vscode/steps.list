@@ -27,6 +27,8 @@ remote/reconnect-timing pick fast-loss-detection
 remote/reconnect-timing pick retry-unknown-errors
 remote/reconnect-timing pick retry-together
 remote/reconnect-timing pick reconnect-now-all
+remote/reconnect-timing pick single-flight-handshake
+remote/reconnect-timing pick early-requests
 remote/reconnect-ui pick indicator-while-waiting
 remote/reconnect-ui pick instant-progress
 remote/reconnect-ui pick minimal-prompt
@@ -39,6 +41,10 @@ remote/workspace-fixes pick stop-hosts-after-enter
 remote/workspace-fixes pick terminal-cwd-path
 remote/managed-sockets pick keep-connections
 remote/managed-sockets pick compress-connections
+remote/managed-sockets pick report-lost-pipe
+remote/managed-sockets pick send-early
+remote/extension-cache pick send-manifests-once
+remote/extension-cache pick reference-init-data
 
 workbench/file-dialog pick keep-file-name
 workbench/file-dialog pick non-intrusive-autocomplete
