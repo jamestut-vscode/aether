@@ -4,6 +4,8 @@ If you are viewing this repository from inside `work/vscode` or `work/xterm` (th
 
 Do not run automatic verification (builds, tests, rebuilding the custom branches, or similar) unless the user has explicitly approved it. Treat these as state-changing actions that require a separate, explicit go-ahead.
 
+Do not run VSCode's unit tests, even when builds and tests are approved. The fork has diverged too far from them for the results to be useful. Everything else still applies: the checks of `bin/build`, `natives/load-test.cjs`, testing the built packages (for example on another Mac or in Podman), and testing the app by hand.
+
 [CONTRIBUTING.md](CONTRIBUTING.md) has the layout of the repository. Read the guide for your task before you start:
 
 - [docs/branches.md](docs/branches.md): change, add or remove a change to VSCode or xterm.js, or change versions and names.
