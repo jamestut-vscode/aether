@@ -87,6 +87,12 @@ It prints the PID of the server. By default the server only accepts connections 
 
 [This document](https://github.com/jamestut-vscode/vscode-remote-resolver) describes the other ways to connect and the format of addresses, including the one for a token.
 
+### Compression
+
+Connections to the REH are compressed, so `ssh -C` is not needed. Only forwarded ports are not compressed, and `ssh -C` can still help with those.
+
+To turn compression off, for example on a fast network, start the server with `--disable-websocket-compression`. You can also add the option after `bin/launcher` in a `pipe+ssh` address. It then only applies when the launcher starts the server, not when the server is already running.
+
 ### Versions
 
 The app and the REH must have the same **IPC version**, but not the same Aether version. The app shows it in its About dialog, and the REH shows it with `bin/aether-server --help`.

@@ -12,6 +12,7 @@ server/launcher pick auto-shutdown-timeout
 server/launcher pick unify-server-script
 server/launcher pick stdio-launcher
 server/launcher pick hide-unused-args
+server/launcher pick show-compression-option
 server/ipc-version pick ipc-version-handshake
 server/ipc-version pick show-ipc-version
 server/ipc-version pick unify-remote-cli-script
@@ -37,6 +38,7 @@ remote/recent-workspaces pick copy-workspace-identifier
 remote/workspace-fixes pick stop-hosts-after-enter
 remote/workspace-fixes pick terminal-cwd-path
 remote/managed-sockets pick keep-connections
+remote/managed-sockets pick compress-connections
 
 workbench/file-dialog pick keep-file-name
 workbench/file-dialog pick non-intrusive-autocomplete
