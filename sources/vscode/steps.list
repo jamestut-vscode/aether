@@ -29,6 +29,7 @@ remote/reconnect-timing pick reconnect-now-all
 remote/reconnect-ui pick indicator-while-waiting
 remote/reconnect-ui pick instant-progress
 remote/reconnect-ui pick minimal-prompt
+remote/reconnect-ui pick fill-while-waiting
 remote/clean-close pick wait-for-server
 remote/clean-close pick closing-dialog
 remote/recent-workspaces pick host-independent-recents
