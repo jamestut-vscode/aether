@@ -24,6 +24,8 @@ remote/reconnect-timing pick reconnect-intervals
 remote/reconnect-timing pick per-step-timeout
 remote/reconnect-timing pick fast-loss-detection
 remote/reconnect-timing pick retry-unknown-errors
+remote/reconnect-timing pick retry-together
+remote/reconnect-timing pick reconnect-now-all
 remote/reconnect-ui pick indicator-while-waiting
 remote/reconnect-ui pick instant-progress
 remote/reconnect-ui pick minimal-prompt
@@ -33,6 +35,7 @@ remote/recent-workspaces pick host-independent-recents
 remote/recent-workspaces pick copy-workspace-identifier
 remote/workspace-fixes pick stop-hosts-after-enter
 remote/workspace-fixes pick terminal-cwd-path
+remote/managed-sockets pick keep-connections
 
 workbench/file-dialog pick keep-file-name
 workbench/file-dialog pick non-intrusive-autocomplete
