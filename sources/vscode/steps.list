@@ -56,6 +56,7 @@ workbench/no-auto-expand-groups pick no-auto-expand
 workbench/hide-panels pick hide-by-default
 workbench/no-window-tabs pick no-explicit-window-tab
 workbench/tree-drop-position pick drop-position
+workbench/deterministic-local-echo pick deterministic-local-echo
 
 extensions/bundled pick remote-resolver
 extensions/bundled pick copy-path
