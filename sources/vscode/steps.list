@@ -35,6 +35,7 @@ remote/reconnect-ui pick minimal-prompt
 remote/reconnect-ui pick fill-while-waiting
 remote/clean-close pick wait-for-server
 remote/clean-close pick closing-dialog
+remote/clean-close pick restart-hosts
 remote/recent-workspaces pick host-independent-recents
 remote/recent-workspaces pick copy-workspace-identifier
 remote/workspace-fixes pick stop-hosts-after-enter
@@ -43,6 +44,7 @@ remote/managed-sockets pick keep-connections
 remote/managed-sockets pick compress-connections
 remote/managed-sockets pick report-lost-pipe
 remote/managed-sockets pick send-early
+remote/managed-sockets pick close-with-host
 remote/extension-cache pick send-manifests-once
 remote/extension-cache pick reference-init-data
 
