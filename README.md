@@ -111,6 +111,8 @@ Some notable improvements to the remote development capabilities are:
   Closing a remote window also ends its session on the server. If the connection is lost, the window reconnects first. To close it without waiting, click **Close Now** (or **Quit Now**) in the dialog. The session then stays on the server until the time for reconnecting has passed.
 - **Multiple transport methods.**  
   It is possible to connect to the REH using several different connection methods. Refer to [this document](https://github.com/jamestut-vscode/vscode-remote-resolver) for more details.
+- **Typing without delay in remote terminals.**  
+  Characters appear dimmed as you type them, until the server's answer replaces them. Passwords and other hidden input are not shown. In fish, and in programs such as `python` or `ssh`, this starts with the second character of each line. Set `terminal.integrated.localEchoEnabled` to `off` to turn it off.
 - **Legacy libc Linux REH support.**  
   The REH package includes builds that support Linux distributions with legacy libc (e.g., Enterprise Linux 7, Ubuntu 18.04).
 
