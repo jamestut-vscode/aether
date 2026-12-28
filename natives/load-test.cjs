@@ -52,6 +52,40 @@ const tests = {
 		expect(/\/dev\/\S+/.test(output) && output.includes('33 91') && exitCode === 7, `${exitCode} ${output}`);
 		return `spawned a shell on ${output.trim().split(/\s+/)[0]}`;
 	},
+	async 'aether-pty-input'() {
+		const { inputState } = load('aether-pty-input');
+		// It reads the three keys one second after they were typed.
+		const script = 'stty -echo; echo hidden; read x; stty raw -echo; echo raw; sleep 1; dd bs=1 count=3 of=/dev/null 2>/dev/null; echo done; sleep 1; echo end';
+		const pty = load('node-pty').spawn('/bin/sh', ['-c', script], { cwd: temp });
+		let output = '', ended = false;
+		pty.onData(data => output += data);
+		pty.onExit(() => ended = true);
+		const until = async (condition, what) => {
+			for (const end = Date.now() + 10000; !condition(); await sleep(5)) { expect(Date.now() < end, `${what}: ${JSON.stringify(output)}`); }
+		};
+		const state = () => JSON.stringify(inputState(pty.fd));
+		await until(() => output.includes('hidden'), 'no echo');
+		expect(state() === '{"unread":0,"noEcho":true}', `without echo: ${state()}`);
+		pty.write('x\r');
+		await until(() => output.includes('raw'), 'raw mode');
+		expect(state() === '{"unread":0,"noEcho":false}', `in raw mode: ${state()}`);
+		pty.write('abc');
+		await until(() => inputState(pty.fd).unread === 3, 'three unread keys');
+		expect(!output.includes('done'), 'the keys were unread after the program read them');
+		await until(() => output.includes('done'), 'the program reads');
+		expect(state() === '{"unread":0,"noEcho":false}', `after the program read: ${state()}`);
+		// Asking all the time neither hides the end of the program nor its last output.
+		await until(() => { try { inputState(pty.fd); } catch { } return ended; }, 'the end');
+		expect(output.includes('end'), `the last output is missing: ${JSON.stringify(output)}`);
+		const file = fs.openSync(process.execPath, 'r');
+		for (const wrong of [file, -1, 'text', undefined]) {
+			let thrown;
+			try { inputState(wrong); } catch (e) { thrown = e; }
+			expect(thrown instanceof Error, `no error for ${wrong}`);
+		}
+		fs.closeSync(file);
+		return 'saw unread keys, and a terminal without echo';
+	},
 	async '@parcel/watcher'() {
 		const folder = path.join(fs.realpathSync(temp), 'watched');
 		fs.mkdirSync(folder);

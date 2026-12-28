@@ -112,7 +112,16 @@ Some notable improvements to the remote development capabilities are:
 - **Multiple transport methods.**  
   It is possible to connect to the REH using several different connection methods. Refer to [this document](https://github.com/jamestut-vscode/vscode-remote-resolver) for more details.
 - **Typing without delay in remote terminals.**  
-  Characters appear dimmed as you type them, until the server's answer replaces them. Passwords and other hidden input are not shown. In fish, and in programs such as `python` or `ssh`, this starts with the second character of each line. Set `terminal.integrated.localEchoEnabled` to `off` to turn it off.
+  Characters appear dimmed as you type them, until the server's answer replaces them. When a program does not show what you type, such as at a password prompt, the characters are not drawn, or disappear with the server's answer. Full-screen programs such as `vim` and `tmux`, and `ssh` sessions to a computer that takes longer than about 20 ms to answer, show your typing at their usual speed. Set `terminal.integrated.localEchoEnabled` to `off` to turn it off.
+
+  If characters flicker when you use `ssh` inside a remote terminal, it is because OpenSSH 9.5 and newer delay what you type to hide its rhythm. To turn that off, add this to `~/.ssh/config` on the computer where you run that `ssh`:
+
+  ```
+  Host *
+      ObscureKeystrokeTiming no
+  ```
+
+  On computers that also have an older OpenSSH, put `IgnoreUnknown ObscureKeystrokeTiming` above it.
 - **Legacy libc Linux REH support.**  
   The REH package includes builds that support Linux distributions with legacy libc (e.g., Enterprise Linux 7, Ubuntu 18.04).
 

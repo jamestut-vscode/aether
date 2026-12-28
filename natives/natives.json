@@ -224,6 +224,22 @@
                 }
             }
         },
+        "aether-pty-input": {
+            "source": "modules/aether-pty-input",
+            "products": [
+                "reh"
+            ],
+            "targets": {
+                "*": {
+                    "method": "zig",
+                    "recipe": "pty-input",
+                    "files": {
+                        "index.js": "index.js",
+                        "package.json": "package.json"
+                    }
+                }
+            }
+        },
         "@vscode/fs-copyfile": {
             "version": "2.0.0",
             "folders": [

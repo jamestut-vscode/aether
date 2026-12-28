@@ -1,0 +1,12 @@
+{
+    "module": "pty_input",
+    "output": "build/Release/pty_input.node",
+    "cSources": [
+        "pty-input.c"
+    ],
+    "cFlags": [
+        "-std=c11",
+        "-Wall",
+        "-Werror"
+    ]
+}

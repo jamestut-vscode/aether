@@ -89,10 +89,13 @@ The build runs no install scripts of npm packages. All native modules come from 
 | `node-pty` | npm | npm | zig |
 | `kerberos` | download | download | zig |
 | `@vscode/sqlite3`, `@vscode/spdlog`, `@vscode/native-watchdog` | zig | zig | zig |
+| `aether-pty-input`, servers only | zig | zig | zig |
 | `@vscode/fs-copyfile` | zig | none | none |
 | `@vscode/sandbox-runtime` | none | npm, x64 only | npm, x64 only |
 | `native-keymap`, app only | xcode | | |
 | `@vscode/os-proxy-resolver-darwin-arm64`, app only | npm | | |
+
+`aether-pty-input` is Aether's own module, and is in no npm registry. It tells the server how much input of a terminal is unread, and whether the terminal hides what is typed. In `natives.json` it has a `source`, the folder in `natives/` with its files, instead of a `version`. The build adds the whole package to the servers, because VSCode's lockfiles do not have it.
 
 Native packages that VSCode depends on but Aether does not ship are listed under `notShipped`, each with a reason. The build stops when VSCode's lockfiles have another version than `natives.json`, or a native package that it does not list.
 
@@ -101,6 +104,12 @@ These commands work on the native modules alone. `--help` explains the others:
 ```sh
 python3 -m lib.build.natives lock                      # compare natives.json with the lockfiles in work/vscode
 python3 -m lib.build.natives build linux-x64-musl      # get and compile the modules for one system
+```
+
+To use every module of a server once, run this on the system that the server is for:
+
+```sh
+<server>/node natives/load-test.cjs <server>
 ```
 
 ## Portable REH

@@ -38,7 +38,7 @@ FLAGS = ["-O2", "-fPIC", "-fstack-protector-strong", "-fno-strict-aliasing", "-f
 CXX_FLAGS = ["-std=c++20", "-fvisibility-inlines-hidden"]
 NAPI_VERSION = 8
 
-# One native module for one target. files: {path in the package: path in the download}. folders: where node_modules with the module are in the product
+# One native module for one target. version is None for Aether's own modules in natives/modules, which are not in VSCode's lockfiles. files: {path in the package: path in the download}. folders: where node_modules with the module are in the product
 Item = namedtuple("Item", "name folders version method source recipe files unused platform_package")
 
 
@@ -48,6 +48,15 @@ def sha256(data):
 
 # A package in one of VSCode's lockfiles. native: whether it may have a binary. nodeAddonApi: the version and checksum of this package that it is compiled with, or None
 Locked = namedtuple("Locked", "name version checksum native nodeAddonApi")
+
+
+def own_source(name):
+    """The source of one of Aether's own modules. The checksum changes with its files."""
+    files = [p for p in sorted((NATIVES / name).rglob("*")) if p.is_file()]
+    if not files:
+        raise MaintError("natives/{} has no files".format(name))
+    return fetch.Download(name, "sha256-" + sha256(json.dumps(
+        [(p.relative_to(NATIVES).as_posix(), sha256(p.read_bytes())) for p in files]).encode()))
 
 
 def package_of(path):
@@ -83,13 +92,14 @@ class Natives:
         if len(rules) != 1:
             raise MaintError("natives.json has {} methods for {} on {}, there has to be one".format(
                 len(rules), name, target.name))
-        rule, version = rules[0], module["version"]
+        rule, version = rules[0], module.get("version")
         fill = lambda text: text.format(version=version, os=target.os, arch=target.arch)
         method, recipe, source = rule["method"], None, None
         files = {fill(to): fill(origin) for to, origin in rule.get("files", {}).items()}
         if method in ("zig", "xcode"):
             recipe = json.loads((NATIVES / "recipes" / (rule["recipe"] + ".json")).read_text(encoding="utf-8"))
-            source, files = self.package(name, version), {recipe["output"]: None}
+            source = self.package(name, version) if version else own_source(module["source"])
+            files[recipe["output"]] = None
         elif method == "npm":
             source = self.package(fill(rule.get("package", name)), version)
         elif method == "download":
@@ -175,6 +185,8 @@ class Natives:
         """Compare natives.json with VSCode's lockfiles. Raises when a version differs or a native module is not listed."""
         problems, locks = list(self._check_versions()), self._locks()
         for name, module in self.modules.items():
+            if "version" not in module:
+                continue
             products = module.get("products", PRODUCTS)
             places = [folder or {"app": "", "reh": "remote"}[p] for folder in module.get("folders", [""]) for p in products]
             for folder in dict.fromkeys(places):
@@ -232,7 +244,7 @@ class Natives:
     # ---- get and compile
 
     def _downloads(self, target, items):
-        needed = [item.source for item in items if item.files] + [self.download("node-" + target.name)]
+        needed = [item.source for item in items if item.files and item.version] + [self.download("node-" + target.name)]
         for recipe in (item.recipe for item in items if item.recipe):
             if "nodeAddonApi" in recipe:
                 needed.append(self.package("node-addon-api", recipe["nodeAddonApi"]))
@@ -282,7 +294,7 @@ class Natives:
         """The commands that compile an item, for the folder work/cache/build/<target>/<module>."""
         recipe, up = item.recipe, "../../.."
         path = lambda download: "{}/unpacked/{}".format(up, self.cache.name(download))
-        source = path(item.source)
+        source = path(item.source) if item.version else "source"
         local = lambda name: name if "unpack" in recipe and name.startswith(recipe["include"][0]) else source + "/" + name
         includes = [local(p) for p in recipe.get("include", [])] + ["headers"] * ("headers" in recipe)
         if "nodeAddonApi" in recipe:
@@ -303,7 +315,8 @@ class Natives:
             objects.append(Path(name).stem + ".o")
             commands.append(cc + common + recipe.get("cFlags", []) + ["-c", local(name), "-o", objects[-1]])
         link = ["-undefined", "dynamic_lookup"] if target.os == "darwin" else ["-Wl,--allow-shlib-undefined"]
-        commands.append(cxx + common + CXX_FLAGS + ["-shared"] + strip + link + [source + "/" + s for s in recipe["sources"]]
+        sources = [source + "/" + s for s in recipe.get("sources", [])]
+        commands.append((cxx + common + CXX_FLAGS if sources else cc + common) + ["-shared"] + strip + link + sources
                         + objects + recipe.get("libraries", []) + ["-o", "output"])
         return commands
 
@@ -325,6 +338,8 @@ class Natives:
         lines = []
         for file in files:
             data = (folder / file).read_bytes()
+            if file.endswith((".js", ".json")):
+                continue
             binary = binaries.read(data)
             problems = binaries.problems(binary, target, MAX_VERSIONS_NODE if name == NODE else MAX_VERSIONS)
             if name != NODE and b"_ZN2v8" in data:
@@ -361,7 +376,8 @@ class Natives:
             return ["{:29} up to date".format(item.name)]
         shutil.rmtree(str(folder), ignore_errors=True)
         if item.recipe:
-            origins = {recipe_output: self._compile(target, item) for recipe_output in item.files}
+            output = self._compile(target, item)
+            origins = {to: output.with_name("source") / origin if origin else output for to, origin in item.files.items()}
         else:
             unpacked = self.cache.unpack(item.source, strip=1 if item.method == "npm" else 0)
             origins = {to: unpacked / origin for to, origin in item.files.items()}
@@ -370,14 +386,17 @@ class Natives:
                 raise MaintError("{}: {} has no {}".format(item.name, item.source.url, item.files[to]))
             (folder / to).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(str(origin), str(folder / to))
-            os.chmod(str(folder / to), 0o644 if to.endswith(".node") else 0o755)
+            os.chmod(str(folder / to), 0o644 if to.endswith((".node", ".js", ".json")) else 0o755)
         return self._finish(target, item.name, key, folder, list(item.files), item.method)
 
     def _compile(self, target, item):
         recipe, folder = item.recipe, self.cache.folder / "build" / target.name / item.name.replace("/", "+")
         shutil.rmtree(str(folder), ignore_errors=True)
         folder.mkdir(parents=True)
-        source = self.cache.unpack(item.source)
+        if item.version:
+            source = self.cache.unpack(item.source)
+        else:
+            source = Path(shutil.copytree(str(NATIVES / item.source.url), str(folder / "source")))
         self.cache.unpack(self.download("node-headers"))
         if item.method == "zig":
             self.cache.unpack(self.download("zig-" + host()))
@@ -418,7 +437,7 @@ class Natives:
             if place and not (folder / place).is_dir():
                 continue  # the remote folder of a checkout has no extensions; check() finds out when a package has none
             try:
-                version = json.loads((package / "package.json").read_text(encoding="utf-8"))["version"]
+                version = item.version and json.loads((package / "package.json").read_text(encoding="utf-8"))["version"]
             except (OSError, ValueError, KeyError):
                 raise MaintError("{} is not in {}".format(item.name, package.parent))
             if version != item.version:
@@ -473,13 +492,17 @@ class Natives:
 
     def check(self, target, folder, product="reh"):
         """Check a packaged app or server. Raises when a native binary is missing, not listed, or cannot run on the target."""
-        expected = {}
+        folder, expected = Path(folder), {}
         for item in self.items(target, (product,)):
             for file in item.files:
                 record = json.loads(self._record(target, item.name).read_text(encoding="utf-8"))
                 for place in item.folders:
                     expected["/".join(filter(None, (place, "node_modules", item.name, file)))] = record["files"][file]
-        missing, runtime, problems, count = set(expected), self.config["runtime"][product], [], 0
+        # The JavaScript of Aether's own modules is not among the binaries below.
+        scripts = {name for name in expected if name.endswith((".js", ".json"))}
+        problems = ["{}: is missing or not the file that was built".format(name) for name in sorted(scripts)
+                    if not (folder / name).is_file() or sha256((folder / name).read_bytes()) != expected[name]]
+        missing, runtime, count = set(expected) - scripts, self.config["runtime"][product], 0
         for path, data, executable in binaries.find(folder):
             count += 1
             # The app has its files in <name>.app/Contents/Resources/app, and most packages in an archive.

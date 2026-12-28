@@ -40,7 +40,7 @@ The packages are then in `work/out`. See [docs/building.md](docs/building.md).
 | `bin/` | The commands. Each one explains itself with `--help`. |
 | `sources/<source>/` | The upstream version, the list of Aether's commits, the scripts that generate some of them, and the commit to build |
 | `version.json` | The versions of Aether, its IPC protocol, Electron and xterm.js |
-| `natives/` | Where every native module and other download comes from, with checksums |
+| `natives/` | Where every native module and other download comes from, with checksums, and the source of Aether's own module |
 | `runtime/` | Files that only the portable REH has |
 | `assets/` | The icon, and the script that signs the Mac app |
 | `lib/` | The code behind the commands: `maint` for the branches, `build` for the packages |
